@@ -31,10 +31,13 @@ Ce dépôt contient le socle **ULB Core** :
     - **RelanceFX** : pipeline Kanban configurable, opportunités, relances, indicateurs, quota par offre ;
     - **TeamBox** : boîte de réception partagée, assignation, notes internes, statuts, création d'opportunité depuis une conversation ;
     - accès réservé aux logiciels activés et payés, visibilité « mes dossiers » pour les commerciaux.
-11. **Console d'administration ULB** (`/platform`) pour vous et vos employés : organisations, comptes, offres, équipe ULB, audit global, avec des rôles Support / Administrateur / Propriétaire ([guide](docs/modules/platform-console.md)).
-12. **Double authentification** : obligatoire pour la console, activable par organisation ou pour toute la plateforme, et re-vérification avant les actions sensibles ([guide](docs/security/mfa.md)).
+11. **BillFX — facturation** ([guide](docs/modules/billfx.md)) : devis → factures → paiements (Mobile Money, virement, espèces…), avoirs d'annulation, catalogue d'articles, numérotation légale sans trou, factures émises immuables, calculs au franc près côté serveur, version imprimable / PDF, et devis brouillon préparé automatiquement quand une opportunité RelanceFX est gagnée.
+12. **CountFX — comptabilité** ([guide](docs/modules/countfx.md)) : plan comptable SYSCOHADA simplifié, factures et paiements BillFX comptabilisés automatiquement, dépenses en une saisie, écritures manuelles équilibrées, contre-passation, clôture de période, trésorerie, TVA, balance, grand livre, compte de résultat et export CSV pour l'expert-comptable.
+13. **ScreenTimeFX — tâches et temps** ([guide](docs/modules/screentimefx.md)) : projets et tableau Kanban, attribution et échéances, minuteur et feuilles de temps déclarées par chacun, charge de l'équipe, rapports par collaborateur / projet / tâche et export CSV — **sans aucune surveillance d'écran**.
+14. **Console d'administration ULB** (`/platform`) pour vous et vos employés : organisations, comptes, offres, équipe ULB, audit global, avec des rôles Support / Administrateur / Propriétaire ([guide](docs/modules/platform-console.md)).
+15. **Double authentification** : obligatoire pour la console, activable par organisation ou pour toute la plateforme, et re-vérification avant les actions sensibles ([guide](docs/security/mfa.md)).
 
-**Tests : 184 tests backend (dont toutes les attaques JWT connues, l’isolation inter-entreprises sur chaque route, la console ULB et la 2FA, et le contrat front/back) + 27 tests frontend.**
+**Tests : 279 tests backend (dont toutes les attaques JWT connues, l’isolation inter-entreprises sur chaque route, la console ULB et la 2FA, l'intégrité de la facturation, de la comptabilité et des temps déclarés, et le contrat front/back) + 48 tests frontend.**
 
 ---
 
@@ -128,14 +131,17 @@ ULB_Business_Suite/
 │   │   │   ├── events/          Transactional Outbox + déduplication des webhooks
 │   │   │   ├── contacts/        référentiel clients partagé
 │   │   │   ├── relancefx/       CRM : pipeline, opportunités, relances
-│   │   │   └── teambox/         boîte de réception partagée
+│   │   │   ├── teambox/         boîte de réception partagée
+│   │   │   ├── billfx/          facturation : devis, factures, avoirs, paiements
+│   │   │   ├── countfx/         comptabilité : écritures, dépenses, états, export
+│   │   │   └── screentimefx/    tâches et temps : projets, Kanban, minuteur, rapports
 │   │   └── tests/               tests de sécurité et fonctionnels
 │   └── web/                     React — portail ULB Business Suite
 │       └── src/
 │           ├── lib/api/         client HTTP sécurisé, catalogue des endpoints
 │           ├── context/         API, organisation active, thème
 │           ├── components/      design system (ui/) et structure (layout/)
-│           └── pages/           écrans (pages/crm : Contacts, RelanceFX, TeamBox)
+│           └── pages/           écrans (pages/crm : Contacts, RelanceFX, TeamBox · pages/billfx : BillFX · pages/countfx : CountFX · pages/screentimefx : ScreenTimeFX)
 └── docs/                        architecture, sécurité, API, guides
 ```
 
@@ -143,7 +149,7 @@ ULB_Business_Suite/
 
 - [Architecture](docs/architecture/overview.md) et [décisions (ADR)](docs/architecture/decisions)
 - [Modèle de sécurité](docs/security/security-model.md) et [checklist de mise en production](docs/security/production-checklist.md)
-- [Logiciels livrés : Contacts, RelanceFX, TeamBox](docs/modules/README.md)
+- [Logiciels livrés : Contacts, RelanceFX, TeamBox, BillFX, CountFX, ScreenTimeFX](docs/modules/README.md)
 - [Console d'administration ULB](docs/modules/platform-console.md) · [Double authentification](docs/security/mfa.md)
 - [Référence API](docs/api/README.md)
 - [Guide du développeur backend](docs/guides/backend.md) · [frontend](docs/guides/frontend.md)

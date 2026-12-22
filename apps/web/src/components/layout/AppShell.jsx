@@ -59,6 +59,9 @@ const NAV = [
 const MODULE_APPS = {
   relancefx: { to: '/apps/relancefx', permission: 'relancefx.view' },
   teambox: { to: '/apps/teambox', permission: 'teambox.view' },
+  billfx: { to: '/apps/billfx', permission: 'billfx.view' },
+  countfx: { to: '/apps/countfx', permission: 'countfx.view' },
+  screentimefx: { to: '/apps/screentimefx', permission: 'screentimefx.view' },
 }
 
 /** Section « Mes logiciels » : uniquement les logiciels actifs ET accessibles au rôle. */
@@ -72,7 +75,7 @@ function useSoftwareNav() {
       label: m.name,
       moduleIcon: m.icon,
     }))
-  if ((has('relancefx') || has('teambox')) && can('contacts.view')) {
+  if ((has('relancefx') || has('teambox') || has('billfx')) && can('contacts.view')) {
     items.push({ to: '/contacts', label: 'Contacts', icon: Contact })
   }
   return items.length ? [{ section: 'Mes logiciels', items }] : []

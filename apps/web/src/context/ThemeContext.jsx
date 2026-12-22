@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useState } from 'react'
+import { useCallback, useContext, useState } from 'react'
 
-const ThemeContext = createContext(null)
+import { ThemeContext } from './contexts.js'
+
 
 export function ThemeProvider({ children }) {
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))

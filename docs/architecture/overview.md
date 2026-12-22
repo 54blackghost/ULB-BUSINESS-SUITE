@@ -51,6 +51,9 @@ Domaines des logiciels FX livrés (détails : [docs/modules](../modules/README.m
 | `contacts` | Référentiel clients partagé | Core |
 | `relancefx` | CRM (pipeline, opportunités, relances) | Core, contacts |
 | `teambox` | Boîte de réception partagée | Core, contacts · réagit aux événements RelanceFX |
+| `billfx` | Facturation (devis, factures, avoirs, paiements) | Core, contacts · réagit à `lead.converted` |
+| `countfx` | Comptabilité (écritures, dépenses, états, export) | Core · réagit aux événements BillFX et à `module.activated` |
+| `screentimefx` | Tâches et temps déclarés (projets, Kanban, minuteur, rapports) | Core · réagit à `member.removed` |
 
 Un logiciel n'importe jamais les modèles d'un autre logiciel ; les références croisées sont des UUID revérifiés.
 
@@ -106,8 +109,11 @@ service ──(même transaction)──► table outbox_events ──► process
 | Contacts | `contact.created`, `contact.updated` |
 | RelanceFX | `lead.created`, `lead.stage_changed`, `lead.converted`, `lead.lost` |
 | TeamBox | `conversation.received`, `message.sent`, `conversation.closed` |
+| BillFX | `quote.created`, `quote.sent`, `quote.accepted`, `quote.declined`, `invoice.drafted`, `invoice.created`, `invoice.paid`, `invoice.cancelled`, `credit_note.issued`, `payment.confirmed`, `payment.voided` |
+| CountFX | `expense.recorded` |
+| ScreenTimeFX | `project.created`, `task.created`, `task.completed`, `time.logged` |
 
-Abonnements inter-domaines : RelanceFX ← `module.activated` (pipeline par défaut) ; TeamBox ← `lead.created`, `lead.converted` (liaison conversation ↔ opportunité). Voir [ADR-007](decisions/ADR-007-contacts-partages-et-couplage-par-evenements.md).
+Abonnements inter-domaines : RelanceFX ← `module.activated` (pipeline par défaut) ; TeamBox ← `lead.created`, `lead.converted` (liaison conversation ↔ opportunité) ; BillFX ← `lead.converted` (devis brouillon) ; CountFX ← `invoice.created`, `credit_note.issued`, `payment.confirmed`, `payment.voided` (écritures automatiques, idempotentes) et `module.activated` (plan comptable + rattrapage de l'historique BillFX, [ADR-009](decisions/ADR-009-comptabilite-ecritures-definitives.md)) ; ScreenTimeFX ← `member.removed` (retrait des projets, tâches libérées, temps conservés). Voir [ADR-007](decisions/ADR-007-contacts-partages-et-couplage-par-evenements.md).
 
 ## 6. Modèle de données
 

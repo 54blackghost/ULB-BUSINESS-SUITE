@@ -1,5 +1,5 @@
 """
-API Contacts. Accessible dès que RelanceFX OU TeamBox est utilisable par l'organisation.
+API Contacts. Accessible dès que RelanceFX, TeamBox OU BillFX est utilisable par l'organisation.
 """
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
@@ -13,7 +13,7 @@ from apps.access.permissions import OrganizationPermission
 from . import services
 from .serializers import ContactSerializer, ContactWriteSerializer
 
-CONTACT_MODULES = ("relancefx", "teambox")
+CONTACT_MODULES = ("relancefx", "teambox", "billfx")
 
 
 class ContactListCreateView(ListAPIView):

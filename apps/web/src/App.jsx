@@ -14,6 +14,12 @@
  *         /contacts, /contacts/:contactId                      (RelanceFX ou TeamBox actif)
  *         /apps/relancefx[/leads[/:id] | /followups | /settings]
  *         /apps/teambox[/:conversationId]
+ *         /apps/billfx[/quotes | /invoices | /payments | /products | /settings | /new/:kind
+ *                      | /documents/:id[/edit]]
+ *         /apps/countfx[/entries[/new | /:id[/edit]] | /expenses/new | /ledger | /trial-balance
+ *                       | /income-statement | /accounts | /settings]
+ *         /apps/screentimefx[/projects[/:id] | /tasks[/:id] | /timesheet | /reports | /settings]
+ *       /apps/billfx/documents/:id/print                     (hors AppShell : version imprimable)
  */
 import { ClerkProvider } from '@clerk/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -55,6 +61,41 @@ const LeadDetailPage = crm('RelanceFXPages', 'LeadDetailPage')
 const FollowUpsPage = crm('RelanceFXPages', 'FollowUpsPage')
 const PipelineSettingsPage = crm('RelanceFXPages', 'PipelineSettingsPage')
 const TeamBoxPage = crm('TeamBoxPage', 'default')
+const bfx = (name) => lazy(() => import('./pages/billfx/BillFXPages.jsx').then((m) => ({ default: m[name] })))
+const BillFXLayout = bfx('BillFXLayout')
+const BillFXDashboard = bfx('BillFXDashboard')
+const QuotesPage = bfx('QuotesPage')
+const InvoicesPage = bfx('InvoicesPage')
+const PaymentsPage = bfx('PaymentsPage')
+const ProductsPage = bfx('ProductsPage')
+const BillingSettingsPage = bfx('BillingSettingsPage')
+const NewDocumentPage = bfx('NewDocumentPage')
+const EditDocumentPage = bfx('EditDocumentPage')
+const DocumentDetailPage = bfx('DocumentDetailPage')
+const cfx = (name) => lazy(() => import('./pages/countfx/CountFXPages.jsx').then((m) => ({ default: m[name] })))
+const CountFXLayout = cfx('CountFXLayout')
+const CountFXDashboard = cfx('CountFXDashboard')
+const EntriesPage = cfx('EntriesPage')
+const NewEntryPage = cfx('NewEntryPage')
+const EditEntryPage = cfx('EditEntryPage')
+const EntryDetailPage = cfx('EntryDetailPage')
+const ExpensePage = cfx('ExpensePage')
+const LedgerPage = cfx('LedgerPage')
+const TrialBalancePage = cfx('TrialBalancePage')
+const IncomeStatementPage = cfx('IncomeStatementPage')
+const AccountsPage = cfx('AccountsPage')
+const CountFXSettingsPage = cfx('CountFXSettingsPage')
+const stx = (name) => lazy(() => import('./pages/screentimefx/ScreenTimeFXPages.jsx').then((m) => ({ default: m[name] })))
+const ScreenTimeFXLayout = stx('ScreenTimeFXLayout')
+const ScreenTimeFXDashboard = stx('ScreenTimeFXDashboard')
+const StxProjectsPage = stx('ProjectsPage')
+const StxProjectBoardPage = stx('ProjectBoardPage')
+const StxTasksPage = stx('TasksPage')
+const StxTaskPage = stx('TaskPage')
+const StxTimesheetPage = stx('TimesheetPage')
+const StxReportsPage = stx('ReportsPage')
+const ScreenTimeFXSettingsPage = stx('ScreenTimeFXSettingsPage')
+const DocumentPrintPage = lazy(() => import('./pages/billfx/DocumentPrintPage.jsx'))
 const AccountSecurityPage = lazy(() => import('./pages/AccountSecurityPage.jsx'))
 const StandaloneLayout = lazy(() => import('./pages/AccountSecurityPage.jsx').then((m) => ({ default: m.StandaloneLayout })))
 const PlatformLayout = lazy(() => import('./pages/platform/PlatformLayout.jsx'))
@@ -148,6 +189,7 @@ const router = createBrowserRouter([
               {
                 element: <RequireOrganization />,
                 children: [
+                  { path: '/apps/billfx/documents/:documentId/print', element: <DocumentPrintPage /> },
                   {
                     element: <AppShell />,
                     children: [
@@ -177,6 +219,52 @@ const router = createBrowserRouter([
                       },
                       { path: '/apps/teambox', element: <TeamBoxPage /> },
                       { path: '/apps/teambox/:conversationId', element: <TeamBoxPage /> },
+                      {
+                        path: '/apps/billfx',
+                        element: <BillFXLayout />,
+                        children: [
+                          { index: true, element: <BillFXDashboard /> },
+                          { path: 'quotes', element: <QuotesPage /> },
+                          { path: 'invoices', element: <InvoicesPage /> },
+                          { path: 'payments', element: <PaymentsPage /> },
+                          { path: 'products', element: <ProductsPage /> },
+                          { path: 'settings', element: <BillingSettingsPage /> },
+                          { path: 'new/:kind', element: <NewDocumentPage /> },
+                          { path: 'documents/:documentId', element: <DocumentDetailPage /> },
+                          { path: 'documents/:documentId/edit', element: <EditDocumentPage /> },
+                        ],
+                      },
+                      {
+                        path: '/apps/countfx',
+                        element: <CountFXLayout />,
+                        children: [
+                          { index: true, element: <CountFXDashboard /> },
+                          { path: 'entries', element: <EntriesPage /> },
+                          { path: 'entries/new', element: <NewEntryPage /> },
+                          { path: 'entries/:entryId', element: <EntryDetailPage /> },
+                          { path: 'entries/:entryId/edit', element: <EditEntryPage /> },
+                          { path: 'expenses/new', element: <ExpensePage /> },
+                          { path: 'ledger', element: <LedgerPage /> },
+                          { path: 'trial-balance', element: <TrialBalancePage /> },
+                          { path: 'income-statement', element: <IncomeStatementPage /> },
+                          { path: 'accounts', element: <AccountsPage /> },
+                          { path: 'settings', element: <CountFXSettingsPage /> },
+                        ],
+                      },
+                      {
+                        path: '/apps/screentimefx',
+                        element: <ScreenTimeFXLayout />,
+                        children: [
+                          { index: true, element: <ScreenTimeFXDashboard /> },
+                          { path: 'projects', element: <StxProjectsPage /> },
+                          { path: 'projects/:projectId', element: <StxProjectBoardPage /> },
+                          { path: 'tasks', element: <StxTasksPage /> },
+                          { path: 'tasks/:taskId', element: <StxTaskPage /> },
+                          { path: 'timesheet', element: <StxTimesheetPage /> },
+                          { path: 'reports', element: <StxReportsPage /> },
+                          { path: 'settings', element: <ScreenTimeFXSettingsPage /> },
+                        ],
+                      },
                       { path: '*', element: <NotFoundPage /> },
                     ],
                   },

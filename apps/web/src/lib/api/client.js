@@ -10,7 +10,9 @@
  * - erreurs normalisées en ApiError (format uniforme du backend) ;
  * - un 401 déclenche UNE nouvelle tentative avec un token rafraîchi ;
  * - `freshToken: true` force un token neuf (ex. juste après une re-vérification 2FA,
- *   pour que le serveur voie la nouvelle preuve de second facteur).
+ *   pour que le serveur voie la nouvelle preuve de second facteur) ;
+ * - `download()` récupère un fichier (export CSV…) avec les mêmes garanties : le fichier est
+ *   téléchargé en mémoire via le token, jamais par un lien contenant un secret.
  */
 
 import { ApiError } from './errors.js'
@@ -21,10 +23,21 @@ function newRequestId() {
   return globalThis.crypto?.randomUUID?.().replaceAll('-', '') ?? `${Date.now()}${Math.random()}`.replace('.', '')
 }
 
+/**
+ * Nom de fichier tiré de Content-Disposition, réduit à un jeu de caractères sûr
+ * (pas de chemin, pas de caractères de contrôle) ; null si absent.
+ */
+export function attachmentName(header) {
+  const match = /filename="?([^";]+)"?/i.exec(header ?? '')
+  if (!match) return null
+  const name = match[1].replace(/[^\w.-]/g, '_').replace(/^\.+/, '').slice(0, 100)
+  return name || null
+}
+
 export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = globalThis.fetch }) {
   if (!baseUrl) throw new Error('baseUrl requis')
 
-  async function request(method, path, { body, query, signal, freshToken = false } = {}, retried = false) {
+  async function request(method, path, { body, query, signal, freshToken = false, raw = false } = {}, retried = false) {
     // Seuls des chemins relatifs à l'API sont acceptés : impossible de viser un autre domaine.
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
       throw new Error(`Chemin d'API invalide : ${path}`)
@@ -38,7 +51,7 @@ export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT
 
     const token = await getToken({ skipCache: retried || freshToken })
     const requestId = newRequestId()
-    const headers = { Accept: 'application/json', 'X-Request-ID': requestId }
+    const headers = { Accept: raw ? '*/*' : 'application/json', 'X-Request-ID': requestId }
     if (token) headers.Authorization = `Bearer ${token}`
     if (body !== undefined) headers['Content-Type'] = 'application/json'
 
@@ -61,9 +74,12 @@ export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT
     }
 
     if (response.status === 401 && !retried) {
-      return request(method, path, { body, query, signal }, true)
+      return request(method, path, { body, query, signal, raw }, true)
     }
     if (response.status === 204) return null
+    if (raw && response.ok) {
+      return { blob: await response.blob(), filename: attachmentName(response.headers.get('content-disposition')) }
+    }
 
     const isJson = (response.headers.get('content-type') ?? '').includes('application/json')
     const data = isJson ? await response.json().catch(() => null) : null
@@ -79,5 +95,7 @@ export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT
     post: (path, body, options) => request('POST', path, { ...options, body: body ?? {} }),
     patch: (path, body, options) => request('PATCH', path, { ...options, body }),
     delete: (path, body, options) => request('DELETE', path, { ...options, body }),
+    /** GET d'un fichier : renvoie { blob, filename }. */
+    download: (path, options) => request('GET', path, { ...options, raw: true }),
   }
 }

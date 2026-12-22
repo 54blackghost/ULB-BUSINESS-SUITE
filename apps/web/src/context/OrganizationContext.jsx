@@ -6,14 +6,14 @@
  * Modifier ces valeurs dans le navigateur ne donne accès à rien.
  */
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useCallback, useContext, useMemo, useState } from 'react'
+import { useCallback, useContext, useMemo, useState } from 'react'
 
 import { useApi } from './ApiContext.jsx'
+import { OrganizationContext } from './contexts.js'
 
 const STORAGE_KEY = 'ulb.activeOrganization'
 const UUID_RE = /^[0-9a-f-]{36}$/i
 
-const OrganizationContext = createContext(null)
 
 function readStoredId() {
   try {

@@ -24,6 +24,9 @@ api_v1 = [
     path("", include("apps.contacts.urls")),
     path("", include("apps.relancefx.urls")),
     path("", include("apps.teambox.urls")),
+    path("", include("apps.billfx.urls")),
+    path("", include("apps.countfx.urls")),
+    path("", include("apps.screentimefx.urls")),
 ]
 
 urlpatterns = [path("api/v1/", include(api_v1))]

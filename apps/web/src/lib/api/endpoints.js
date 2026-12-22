@@ -19,6 +19,16 @@ function slug(value) {
 const org = (orgId, suffix = '') => `/organizations/${assertUuid(orgId)}/${suffix}`
 const rfx = (orgId, suffix) => org(orgId, `relancefx/${suffix}`)
 const tb = (orgId, suffix) => org(orgId, `teambox/${suffix}`)
+const bfx = (orgId, suffix) => org(orgId, `billfx/${suffix}`)
+const bfxDoc = (orgId, id, suffix = '') => bfx(orgId, `documents/${assertUuid(id)}/${suffix}`)
+/** Actions simples autorisées sur un document (liste blanche : pas de chemin arbitraire). */
+const cfx = (orgId, suffix) => org(orgId, `countfx/${suffix}`)
+const stx = (orgId, suffix) => org(orgId, `screentimefx/${suffix}`)
+const stxProject = (orgId, id, suffix = '') => stx(orgId, `projects/${assertUuid(id)}/${suffix}`)
+const stxTask = (orgId, id, suffix = '') => stx(orgId, `tasks/${assertUuid(id)}/${suffix}`)
+const cfxEntry = (orgId, id, suffix = '') => cfx(orgId, `entries/${assertUuid(id)}/${suffix}`)
+
+const DOCUMENT_ACTIONS = new Set(['send', 'accept', 'decline', 'convert', 'duplicate', 'issue'])
 const pf = (suffix = '') => `/platform/${suffix}`
 
 export function buildEndpoints(api) {
@@ -114,6 +124,87 @@ export function buildEndpoints(api) {
       api.post(tb(orgId, `conversations/${assertUuid(id)}/assign/`), { user_id: userId ? assertUuid(userId) : null }),
     tbMessages: (orgId, id) => api.get(tb(orgId, `conversations/${assertUuid(id)}/messages/`)),
     tbPostMessage: (orgId, id, data) => api.post(tb(orgId, `conversations/${assertUuid(id)}/messages/`), data),
+
+    // BillFX (facturation)
+    bfxStats: (orgId) => api.get(bfx(orgId, 'stats/')),
+    bfxMembers: (orgId) => api.get(bfx(orgId, 'members/')),
+    bfxSettings: (orgId) => api.get(bfx(orgId, 'settings/')),
+    bfxUpdateSettings: (orgId, data) => api.patch(bfx(orgId, 'settings/'), data),
+    bfxProducts: (orgId, query = {}) => api.get(bfx(orgId, 'products/'), { query }),
+    bfxCreateProduct: (orgId, data) => api.post(bfx(orgId, 'products/'), data),
+    bfxUpdateProduct: (orgId, id, data) => api.patch(bfx(orgId, `products/${assertUuid(id)}/`), data),
+    bfxDocuments: (orgId, query = {}) => api.get(bfx(orgId, 'documents/'), { query }),
+    bfxDocument: (orgId, id) => api.get(bfxDoc(orgId, id)),
+    bfxCreateDocument: (orgId, data) => api.post(bfx(orgId, 'documents/'), data),
+    bfxUpdateDocument: (orgId, id, data) => api.patch(bfxDoc(orgId, id), data),
+    bfxDeleteDocument: (orgId, id) => api.delete(bfxDoc(orgId, id)),
+    bfxDocumentAction: (orgId, id, action) => {
+      if (!DOCUMENT_ACTIONS.has(action)) throw new Error('Action invalide')
+      return api.post(bfxDoc(orgId, id, `${action}/`))
+    },
+    bfxIssue: (orgId, id) => api.post(bfxDoc(orgId, id, 'issue/')),
+    bfxCancel: (orgId, id, reason) => api.post(bfxDoc(orgId, id, 'cancel/'), { reason }),
+    bfxDocumentPayments: (orgId, id) => api.get(bfxDoc(orgId, id, 'payments/')),
+    bfxRecordPayment: (orgId, id, data) => api.post(bfxDoc(orgId, id, 'payments/'), data),
+    bfxPayments: (orgId, query = {}) => api.get(bfx(orgId, 'payments/'), { query }),
+    bfxVoidPayment: (orgId, id, reason) => api.post(bfx(orgId, `payments/${assertUuid(id)}/void/`), { reason }),
+
+    // CountFX (comptabilité)
+    cfxDashboard: (orgId) => api.get(cfx(orgId, 'dashboard/')),
+    cfxSettings: (orgId) => api.get(cfx(orgId, 'settings/')),
+    cfxUpdateSettings: (orgId, data) => api.patch(cfx(orgId, 'settings/'), data),
+    cfxJournals: (orgId) => api.get(cfx(orgId, 'journals/')),
+    cfxAccounts: (orgId, query = {}) => api.get(cfx(orgId, 'accounts/'), { query }),
+    cfxCreateAccount: (orgId, data) => api.post(cfx(orgId, 'accounts/'), data),
+    cfxUpdateAccount: (orgId, id, data) => api.patch(cfx(orgId, `accounts/${assertUuid(id)}/`), data),
+    cfxLedger: (orgId, accountId, query = {}) => api.get(cfx(orgId, `accounts/${assertUuid(accountId)}/ledger/`), { query }),
+    cfxEntries: (orgId, query = {}) => api.get(cfx(orgId, 'entries/'), { query }),
+    cfxEntry: (orgId, id) => api.get(cfxEntry(orgId, id)),
+    cfxCreateEntry: (orgId, data) => api.post(cfx(orgId, 'entries/'), data),
+    cfxUpdateEntry: (orgId, id, data) => api.patch(cfxEntry(orgId, id), data),
+    cfxDeleteEntry: (orgId, id) => api.delete(cfxEntry(orgId, id)),
+    cfxPostEntry: (orgId, id) => api.post(cfxEntry(orgId, id, 'post/')),
+    cfxReverseEntry: (orgId, id, date) => api.post(cfxEntry(orgId, id, 'reverse/'), { date }),
+    cfxRecordExpense: (orgId, data) => api.post(cfx(orgId, 'expenses/'), data),
+    cfxUnposted: (orgId) => api.get(cfx(orgId, 'unposted/')),
+    cfxResolveUnposted: (orgId, id) => api.post(cfx(orgId, `unposted/${assertUuid(id)}/resolve/`)),
+    cfxSyncBillFX: (orgId) => api.post(cfx(orgId, 'sync/billfx/')),
+    cfxTrialBalance: (orgId, query = {}) => api.get(cfx(orgId, 'reports/trial-balance/'), { query }),
+    cfxIncomeStatement: (orgId, query = {}) => api.get(cfx(orgId, 'reports/income-statement/'), { query }),
+    cfxExportEntries: (orgId, query = {}) => api.download(cfx(orgId, 'exports/entries.csv'), { query }),
+
+    // ScreenTimeFX (tâches et temps)
+    stxDashboard: (orgId) => api.get(stx(orgId, 'dashboard/')),
+    stxSettings: (orgId) => api.get(stx(orgId, 'settings/')),
+    stxUpdateSettings: (orgId, data) => api.patch(stx(orgId, 'settings/'), data),
+    stxMembers: (orgId) => api.get(stx(orgId, 'members/')),
+    stxProjects: (orgId, query = {}) => api.get(stx(orgId, 'projects/'), { query }),
+    stxProject: (orgId, id) => api.get(stxProject(orgId, id)),
+    stxCreateProject: (orgId, data) => api.post(stx(orgId, 'projects/'), data),
+    stxUpdateProject: (orgId, id, data) => api.patch(stxProject(orgId, id), data),
+    stxDeleteProject: (orgId, id) => api.delete(stxProject(orgId, id)),
+    stxBoard: (orgId, id) => api.get(stxProject(orgId, id, 'board/')),
+    stxProjectMembers: (orgId, id) => api.get(stxProject(orgId, id, 'members/')),
+    stxAddProjectMember: (orgId, id, userId) => api.post(stxProject(orgId, id, 'members/'), { user_id: assertUuid(userId) }),
+    stxRemoveProjectMember: (orgId, id, userId) => api.delete(stxProject(orgId, id, `members/${assertUuid(userId)}/`)),
+    stxCreateTask: (orgId, projectId, data) => api.post(stxProject(orgId, projectId, 'tasks/'), data),
+    stxTasks: (orgId, query = {}) => api.get(stx(orgId, 'tasks/'), { query }),
+    stxTask: (orgId, id) => api.get(stxTask(orgId, id)),
+    stxUpdateTask: (orgId, id, data) => api.patch(stxTask(orgId, id), data),
+    stxDeleteTask: (orgId, id) => api.delete(stxTask(orgId, id)),
+    stxMoveTask: (orgId, id, status, position) => api.post(stxTask(orgId, id, 'move/'), { status, position }),
+    stxComments: (orgId, id) => api.get(stxTask(orgId, id, 'comments/')),
+    stxAddComment: (orgId, id, body) => api.post(stxTask(orgId, id, 'comments/'), { body }),
+    stxTimeEntries: (orgId, query = {}) => api.get(stx(orgId, 'time-entries/'), { query }),
+    stxCreateTimeEntry: (orgId, data) => api.post(stx(orgId, 'time-entries/'), data),
+    stxUpdateTimeEntry: (orgId, id, data) => api.patch(stx(orgId, `time-entries/${assertUuid(id)}/`), data),
+    stxDeleteTimeEntry: (orgId, id) => api.delete(stx(orgId, `time-entries/${assertUuid(id)}/`)),
+    stxTimer: (orgId) => api.get(stx(orgId, 'timer/')),
+    stxStartTimer: (orgId, data) => api.post(stx(orgId, 'timer/start/'), data),
+    stxStopTimer: (orgId) => api.post(stx(orgId, 'timer/stop/')),
+    stxTimesheet: (orgId, query = {}) => api.get(stx(orgId, 'timesheet/'), { query }),
+    stxTimeReport: (orgId, query = {}) => api.get(stx(orgId, 'reports/time/'), { query }),
+    stxExportTime: (orgId, query = {}) => api.download(stx(orgId, 'exports/time.csv'), { query }),
 
     // Console d'administration ULB (équipe ULB uniquement, 2FA obligatoire côté serveur)
     platformMe: () => api.get(pf('me/')),

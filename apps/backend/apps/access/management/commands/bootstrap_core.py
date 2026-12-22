@@ -28,10 +28,10 @@ MODULES = [
 PLANS = [
     {"code": "starter", "name": "Starter", "price": Decimal("0"), "trial_days": 0, "sort_order": 1,
      "description": "Pour démarrer gratuitement.", "limits": {"max_users": 3},
-     "features": ["3 utilisateurs", "RelanceFX et BillFX", "Support communautaire"],
+     "features": ["3 utilisateurs", "RelanceFX et BillFX", "30 factures par mois", "Support communautaire"],
      "modules": ["relancefx", "billfx"],
      # Quotas par module dans l'offre gratuite (absent = illimité)
-     "module_limits": {"relancefx": {"max_leads": 100}}},
+     "module_limits": {"relancefx": {"max_leads": 100}, "billfx": {"max_invoices_per_month": 30}}},
     {"code": "business", "name": "Business", "price": Decimal("25000"), "trial_days": 14, "sort_order": 2,
      "description": "Pour les PME en croissance.", "limits": {"max_users": 15},
      "features": ["15 utilisateurs", "5 logiciels", "Support prioritaire", "14 jours d'essai"],

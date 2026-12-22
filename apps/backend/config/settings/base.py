@@ -80,6 +80,9 @@ INSTALLED_APPS = [
     "apps.contacts",
     "apps.relancefx",
     "apps.teambox",
+    "apps.billfx",
+    "apps.countfx",
+    "apps.screentimefx",
 ]
 
 MIDDLEWARE = [
@@ -191,6 +194,9 @@ REST_FRAMEWORK = {
         "invitation_accept": env("THROTTLE_INVITATION_ACCEPT", "10/min"),
         "organization_create": env("THROTTLE_ORG_CREATE", "10/hour"),
         "webhooks": env("THROTTLE_WEBHOOKS", "120/min"),
+        "countfx_sync": env("THROTTLE_COUNTFX_SYNC", "10/hour"),
+        "countfx_export": env("THROTTLE_COUNTFX_EXPORT", "30/hour"),
+        "screentimefx_export": env("THROTTLE_SCREENTIMEFX_EXPORT", "30/hour"),
     },
     "NUM_PROXIES": env_int("TRUSTED_PROXY_COUNT", 0),
 }
@@ -198,7 +204,7 @@ REST_FRAMEWORK = {
 SPECTACULAR_SETTINGS = {
     "TITLE": "ULB Core API",
     "DESCRIPTION": ("API de ULB Business Suite : Core (identité, organisations, RBAC, modules, abonnements) "
-                    "et logiciels Contacts, RelanceFX, TeamBox."),
+                    "et logiciels Contacts, RelanceFX, TeamBox, BillFX, CountFX, ScreenTimeFX."),
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
@@ -215,6 +221,18 @@ SPECTACULAR_SETTINGS = {
         "ConversationStatusEnum": "apps.teambox.models.Conversation.Status",
         "MessageDirectionEnum": "apps.teambox.models.Message.Direction",
         "MessageDeliveryEnum": "apps.teambox.models.Message.Delivery",
+        "BillFXDocumentKindEnum": "apps.billfx.models.Document.Kind",
+        "BillFXDocumentStatusEnum": "apps.billfx.models.Document.Status",
+        "BillFXDocumentSourceEnum": "apps.billfx.models.Document.Source",
+        "BillFXPaymentMethodEnum": "apps.billfx.models.Payment.Method",
+        "CountFXEntryStatusEnum": "apps.countfx.models.Entry.Status",
+        "CountFXEntrySourceEnum": "apps.countfx.models.Entry.Source",
+        "CountFXJournalKindEnum": "apps.countfx.models.Journal.Kind",
+        "CountFXUnpostedReasonEnum": "apps.countfx.models.UnpostedEvent.Reason",
+        "ScreenTimeFXProjectStatusEnum": "apps.screentimefx.models.Project.Status",
+        "ScreenTimeFXTaskStatusEnum": "apps.screentimefx.models.Task.Status",
+        "ScreenTimeFXTaskPriorityEnum": "apps.screentimefx.models.Task.Priority",
+        "ScreenTimeFXTimeSourceEnum": "apps.screentimefx.models.TimeEntry.Source",
         "OrganizationStatusEnum": "apps.organizations.models.Organization.Status",
         "MembershipStatusEnum": "apps.organizations.models.Membership.Status",
         "InvitationStatusEnum": "apps.organizations.models.Invitation.Status",

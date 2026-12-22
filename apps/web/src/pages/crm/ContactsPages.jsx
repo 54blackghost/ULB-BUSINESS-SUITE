@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { ContactFormModal, ContactKindIcon, ContactLinks } from '../../components/crm/index.jsx'
+import { RelatedDocuments } from '../../components/billing/RelatedDocuments.jsx'
 import { Can } from '../../components/layout/guards.jsx'
 import { ModuleGate, useUsableModules } from '../../components/layout/ModuleGate.jsx'
 import { Alert, Badge, Button, Card, DataTable, EmptyState, ErrorState, Input, LoadingState, PageHeader, Pagination } from '../../components/ui/index.jsx'
@@ -17,7 +18,7 @@ import { CHANNELS, CONTACT_SOURCES, CONVERSATION_STATUS, LEAD_STATUS, userName }
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format.js'
 import { useDebouncedValue } from '../../lib/hooks.js'
 
-const CONTACT_MODULES = ['relancefx', 'teambox']
+const CONTACT_MODULES = ['relancefx', 'teambox', 'billfx']
 
 /* ------------------------------------------------------------------ Liste */
 function ContactsContent() {
@@ -227,6 +228,7 @@ function ContactDetailContent() {
         <div className="space-y-6 lg:col-span-2">
           {has('relancefx') && can('relancefx.view') && <RelatedLeads contactId={c.id} />}
           {has('teambox') && can('teambox.view') && <RelatedConversations contactId={c.id} />}
+          <RelatedDocuments filter={{ contact: c.id }} newQuery={{ contact: c.id }} />
         </div>
       </div>
       {editing && (

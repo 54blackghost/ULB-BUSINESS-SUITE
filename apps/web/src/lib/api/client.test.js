@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createApiClient } from './client.js'
+import { attachmentName, createApiClient } from './client.js'
 import { ApiError } from './errors.js'
 
 const json = (status, body) =>
@@ -71,5 +71,35 @@ describe('createApiClient', () => {
     const { api } = setup([json(400, { error: { code: 'validation_error', details: { name: ['Requis.'] } } })])
     const err = await api.post('/organizations/', {}).catch((e) => e)
     expect(err.fieldErrors).toEqual({ name: 'Requis.' })
+  })
+
+  it('télécharge un fichier avec le token, sans cookie, et assainit le nom', async () => {
+    const file = new Response('a;b\n', {
+      status: 200,
+      headers: { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="ecritures_2026.csv"' },
+    })
+    const { api, fetchImpl } = setup([file])
+    const { blob, filename } = await api.download('/organizations/x/countfx/exports/entries.csv', { query: { from: '2026-01-01' } })
+    expect(await blob.text()).toBe('a;b\n')
+    expect(filename).toBe('ecritures_2026.csv')
+    const [url, init] = fetchImpl.mock.calls[0]
+    expect(String(url)).toContain('from=2026-01-01')
+    expect(init.headers.Authorization).toBe('Bearer tok')
+    expect(init.credentials).toBe('omit')
+  })
+
+  it('un téléchargement refusé lève une ApiError', async () => {
+    const { api } = setup([json(403, { error: { code: 'permission_denied' } })])
+    const err = await api.download('/x/').catch((e) => e)
+    expect(err).toBeInstanceOf(ApiError)
+    expect(err.status).toBe(403)
+  })
+})
+
+describe('attachmentName', () => {
+  it('neutralise les chemins et caractères dangereux', () => {
+    expect(attachmentName('attachment; filename="../../etc/passwd"')).toBe('_.._etc_passwd')
+    expect(attachmentName('attachment; filename="a<b>.csv"')).toBe('a_b_.csv')
+    expect(attachmentName(null)).toBeNull()
   })
 })

@@ -2,9 +2,12 @@
 
 | Logiciel | Rôle | Documentation |
 |---|---|---|
-| **Contacts** (socle partagé) | Référentiel clients/prospects commun à RelanceFX, TeamBox et aux futurs logiciels | ci-dessous |
+| **Contacts** (socle partagé) | Référentiel clients/prospects commun à RelanceFX, TeamBox, BillFX et aux futurs logiciels | ci-dessous |
 | **RelanceFX** | CRM : pipeline, opportunités, relances | [relancefx.md](relancefx.md) |
 | **TeamBox** | Boîte de réception partagée multi-canal | [teambox.md](teambox.md) |
+| **BillFX** | Facturation : devis, factures, avoirs, paiements, catalogue | [billfx.md](billfx.md) |
+| **CountFX** | Comptabilité : écritures, dépenses, trésorerie, balance, grand livre, résultat, export | [countfx.md](countfx.md) |
+| **ScreenTimeFX** | Tâches et temps : projets, tableau Kanban, minuteur, feuilles de temps, rapports, export | [screentimefx.md](screentimefx.md) |
 | **Console ULB** (administration de la plateforme) | Gestion des organisations, des comptes, des offres et de l'équipe ULB | [platform-console.md](platform-console.md) |
 
 ## Règles communes
@@ -21,7 +24,7 @@
 
 ## Contacts
 
-Accessible dès que **RelanceFX ou TeamBox** est actif.
+Accessible dès que **RelanceFX, TeamBox ou BillFX** est actif.
 
 | Élément | Détail |
 |---|---|
@@ -35,4 +38,4 @@ Accessible dès que **RelanceFX ou TeamBox** est actif.
 | Permission | Owner | Admin | Manager | Sales | Marketer | Accountant | Employee |
 |---|---|---|---|---|---|---|---|
 | `contacts.view` | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | — |
-| `contacts.manage` | ✔ | ✔ | ✔ | ✔ | — | — | — |
+| `contacts.manage` | ✔ | ✔ | ✔ | ✔ | — | ✔ | — |

@@ -4,13 +4,13 @@
  * (durée courte, rafraîchissement automatique). Nous ne le stockons nulle part.
  */
 import { useAuth } from '@clerk/react'
-import { createContext, useContext, useMemo } from 'react'
+import { useContext, useMemo } from 'react'
 
 import { createApiClient } from '../lib/api/client.js'
 import { buildEndpoints } from '../lib/api/endpoints.js'
 import { config } from '../lib/config.js'
+import { ApiContext } from './contexts.js'
 
-const ApiContext = createContext(null)
 
 export function ApiProvider({ children }) {
   const { getToken } = useAuth()

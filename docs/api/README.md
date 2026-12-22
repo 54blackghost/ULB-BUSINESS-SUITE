@@ -118,7 +118,7 @@ Légende : *permission* = permission RBAC exigée dans l'organisation de l'URL.
 
 ### Contacts
 
-Requiert RelanceFX **ou** TeamBox actif (sinon `403 module_inactive`).
+Requiert RelanceFX, TeamBox **ou** BillFX actif (sinon `403 module_inactive`).
 
 | Méthode | Route | Permission |
 |---|---|---|
@@ -156,7 +156,85 @@ Requiert RelanceFX **ou** TeamBox actif (sinon `403 module_inactive`).
 | POST | `conversations/{conversation_id}/assign/` | `teambox.reply` (soi-même) · `teambox.assign` (autrui) — `{"user_id": uuid\|null}` |
 | GET / POST | `conversations/{conversation_id}/messages/` | `teambox.view` / `teambox.reply` — `direction`: `outbound`, `note`, `inbound` |
 
-Codes d'erreur métier propres aux logiciels : `module_inactive`, `contact_duplicate`, `quota_reached`, `assign_forbidden`, `assignee_invalid`, `assignee_no_access`, `contact_empty`, `stage_in_use`, `stage_kind_required`, `stage_limit`, `stage_order_invalid`, `followup_done` (voir les messages renvoyés par l'API).
+### BillFX (préfixe `/organizations/{id}/billfx/`)
+
+Requiert BillFX actif. Détails métier : [docs/modules/billfx.md](../modules/billfx.md). Aucun montant, statut ni
+numéro n'est accepté en écriture (champ inconnu → `400`).
+
+| Méthode | Route | Permission |
+|---|---|---|
+| GET | `stats/` | `billfx.view` |
+| GET | `members/` | `billfx.view` — responsables possibles |
+| GET / PATCH | `settings/` | `billfx.view` / `billfx.settings` — préfixes `^[A-Z0-9]{1,10}$` distincts |
+| GET / POST | `products/?q=&archived=true` | `billfx.view` / `billfx.manage` |
+| PATCH | `products/{product_id}/` | `billfx.manage` (`is_archived` pour archiver) |
+| GET / POST | `documents/?kind=&status=&contact=&q=&source_reference=&owner=me&overdue=true` | `billfx.view` / `billfx.manage` — `kind`: `quote` ou `invoice` ; `lines` : 1 à 100 |
+| GET / PATCH / DELETE | `documents/{document_id}/` | `billfx.view` / `manage` / `manage` — brouillons uniquement (`409 document_locked`) |
+| POST | `documents/{id}/send/` · `accept/` · `decline/` | `billfx.manage` — devis |
+| POST | `documents/{id}/convert/` | `billfx.manage` — renvoie la **facture brouillon** créée |
+| POST | `documents/{id}/issue/` | `billfx.manage` — numéro définitif ; `409 quota_reached` |
+| POST | `documents/{id}/cancel/` | `billfx.cancel` — `{"reason"}` ; renvoie l'**avoir** (201) ; `409 invoice_has_payments` |
+| POST | `documents/{id}/duplicate/` | `billfx.manage` — renvoie le nouveau brouillon |
+| GET / POST | `documents/{id}/payments/` | `billfx.view` / `billfx.payments` — `{"amount","method","paid_on","reference","notes"}` ; `400 payment_exceeds_balance` |
+| GET | `payments/?method=&voided=true` | `billfx.view` |
+| POST | `payments/{payment_id}/void/` | `billfx.payments` — `{"reason"}` |
+
+### CountFX (préfixe `/organizations/{id}/countfx/`)
+
+Requiert CountFX actif. Détails métier : [docs/modules/countfx.md](../modules/countfx.md). Aucun numéro, statut,
+total ni auteur n'est accepté en écriture (champ inconnu → `400`). Périodes : `from` / `to` au format
+`AAAA-MM-JJ` (par défaut : exercice en cours ; 10 ans maximum, sinon `400 invalid_dates`).
+
+| Méthode | Route | Permission |
+|---|---|---|
+| GET | `dashboard/` | `countfx.view` |
+| GET / PATCH | `settings/` | `countfx.view` / `countfx.settings` — `{"lock_date","fiscal_year_start_month","sales_account_id"}` ; `403 period_reopen_forbidden`, `409 drafts_in_period` |
+| GET | `journals/` | `countfx.view` |
+| GET / POST | `accounts/?q=&class=&active=true` | `countfx.view` / `countfx.settings` — liste complète, non paginée ; `{"code","name"}` |
+| PATCH | `accounts/{account_id}/` | `countfx.settings` — `{"name","is_active"}` ; `409 account_required` |
+| GET | `accounts/{account_id}/ledger/?from=&to=` | `countfx.view` — grand livre (2 000 lignes max, `truncated`) |
+| GET / POST | `entries/?journal=&status=&source=&from=&to=&q=` | `countfx.view` / `countfx.manage` — `{"journal_id","date","label","reference","lines":[{"account_id","label","debit","credit"}]}` (1 à 100 lignes) |
+| GET / PATCH / DELETE | `entries/{entry_id}/` | `countfx.view` / `manage` / `manage` — brouillons uniquement (`409 entry_locked`) |
+| POST | `entries/{entry_id}/post/` | `countfx.manage` — `400 entry_empty`, `400 entry_unbalanced`, `409 account_inactive`, `409 period_locked` |
+| POST | `entries/{entry_id}/reverse/` | `countfx.reverse` — `{"date"}` ; renvoie la contre-passation (201) ; `409 already_reversed`, `409 entry_managed_by_billfx` |
+| POST | `expenses/` | `countfx.manage` — `{"date","label","supplier","account_id","amount","tax_amount","payment_method","reference"}` (`payment_method` : `unpaid` ou moyen de paiement) |
+| GET | `unposted/` | `countfx.view` — opérations BillFX non comptabilisées |
+| POST | `unposted/{id}/resolve/` | `countfx.manage` |
+| POST | `sync/billfx/` | `countfx.manage` — rattrapage idempotent (10/heure) ; renvoie `{"posted","skipped","unposted"}` |
+| GET | `reports/trial-balance/?from=&to=` | `countfx.view` |
+| GET | `reports/income-statement/?from=&to=` | `countfx.view` |
+| GET | `exports/entries.csv?from=&to=` | `countfx.export` — `text/csv` en pièce jointe (30/heure, audité) |
+
+### ScreenTimeFX (préfixe `/organizations/{id}/screentimefx/`)
+
+Requiert ScreenTimeFX actif. Détails métier : [docs/modules/screentimefx.md](../modules/screentimefx.md). Aucun
+auteur, horodatage, position ni statut de minuteur n'est accepté en écriture (champ inconnu → `400`). Sans
+`screentimefx.view_all`, les projets d'autrui et les temps des collègues répondent **404**.
+
+| Méthode | Route | Permission |
+|---|---|---|
+| GET | `dashboard/` | `view` — section `team` seulement avec `view_all` ; inclut le minuteur en cours |
+| GET / PATCH | `settings/` | `view` / `manage` — `{"workday_minutes","time_lock_days"}` |
+| GET | `members/` | `view` — collaborateurs ayant accès au logiciel |
+| GET / POST | `projects/?status=active\|archived&q=` | `view` / `manage` — `{"name","description","color","owner_id","member_ids"}` |
+| GET / PATCH / DELETE | `projects/{project_id}/` | `view` / `manage` / `manage` — `status` pour archiver ; `409 project_has_time` |
+| GET | `projects/{project_id}/board/` | `view` — colonnes `todo`, `in_progress`, `review`, `done` (50 dernières) |
+| GET / POST | `projects/{project_id}/members/` | `view` / `manage` — `{"user_id"}` |
+| DELETE | `projects/{project_id}/members/{user_id}/` | `manage` — `409 member_is_owner` |
+| POST | `projects/{project_id}/tasks/` | `work` — `{"title","description","status","priority","assignee_id","due_date","estimate_minutes"}` |
+| GET | `tasks/?project=&assignee=me\|unassigned\|{uuid}&status=&priority=&open=true&overdue=true&q=` | `view` |
+| GET / PATCH / DELETE | `tasks/{task_id}/` | `view` / `work` / `manage` — `403 assign_forbidden`, `409 project_archived`, `409 task_has_time` |
+| POST | `tasks/{task_id}/move/` | `work` — `{"status","position"}` |
+| GET / POST | `tasks/{task_id}/comments/` | `view` / `work` — `{"body"}` |
+| GET / POST | `time-entries/?user=me\|{uuid}&project=&task=&from=&to=` | `view` / `work` — `{"project_id","task_id","date","minutes","note"}` ; `400 daily_limit_exceeded`, `409 time_locked` |
+| PATCH / DELETE | `time-entries/{entry_id}/` | `work` — auteur uniquement (`403 time_entry_not_owner`) |
+| GET | `timer/` | `view` — minuteur en cours ou `null` |
+| POST | `timer/start/` · `timer/stop/` | `work` — `{"project_id","task_id","note"}` ; `409 timer_running`, `404 timer_not_running` |
+| GET | `timesheet/?week=AAAA-MM-JJ&user=` | `view` — autrui avec `view_all` seulement |
+| GET | `reports/time/?from=&to=&group_by=member\|project\|task&user=&project=` | `view` — périmètre visible (`scope` : `me` ou `team`) |
+| GET | `exports/time.csv?from=&to=&user=&project=` | `export` — 30/heure, audité |
+
+Codes d'erreur métier propres aux logiciels : `module_inactive`, `contact_duplicate`, `quota_reached`, `assign_forbidden`, `assignee_invalid`, `assignee_no_access`, `contact_empty`, `stage_in_use`, `stage_kind_required`, `stage_limit`, `stage_order_invalid`, `followup_done`, `entry_locked`, `entry_unbalanced`, `period_locked`, `already_reversed`, `account_required`, `project_archived`, `time_locked`, `daily_limit_exceeded`, `timer_running`, `time_entry_not_owner` (voir les messages renvoyés par l'API).
 
 ### Console d'administration ULB
 

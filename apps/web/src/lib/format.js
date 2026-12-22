@@ -6,10 +6,18 @@ const dateTimeFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', time
 export const formatDate = (value) => (value ? dateFmt.format(new Date(value)) : '—')
 export const formatDateTime = (value) => (value ? dateTimeFmt.format(new Date(value)) : '—')
 
+/**
+ * Montant dans sa devise, avec le nombre de décimales propre à celle-ci (XOF : 0, EUR : 2).
+ * Indispensable sur une facture : arrondir l'affichage d'un montant en euros serait faux.
+ */
 export function formatMoney(amount, currency = 'XOF') {
   const n = Number(amount)
-  if (Number.isNaN(n)) return '—'
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, maximumFractionDigits: 0 }).format(n)
+  if (amount === null || amount === undefined || amount === '' || Number.isNaN(n)) return '—'
+  try {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(n)
+  } catch {
+    return `${n.toLocaleString('fr-FR')} ${currency}` // code devise inconnu du navigateur
+  }
 }
 
 const AUDIT_LABELS = {

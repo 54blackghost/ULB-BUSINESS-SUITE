@@ -24,4 +24,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
     "invitation_accept": "1000/min",
     "organization_create": "1000/min",
     "webhooks": "1000/min",
+    "countfx_sync": "1000/min",
+    "countfx_export": "1000/min",
+    "screentimefx_export": "1000/min",
 }

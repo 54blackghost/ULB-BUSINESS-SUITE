@@ -22,6 +22,7 @@ import {
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate, useParams } from 'react-router'
 
+import { RelatedDocuments } from '../../components/billing/RelatedDocuments.jsx'
 import { ContactLinks, ContactPicker } from '../../components/crm/index.jsx'
 import { Can } from '../../components/layout/guards.jsx'
 import { ModuleGate } from '../../components/layout/ModuleGate.jsx'
@@ -623,7 +624,9 @@ export function LeadDetailPage() {
             </ul>
           </Card>
         </div>
-        <div className="lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+          <RelatedDocuments title="Facturation (BillFX)" filter={{ source_reference: l.id }}
+            newQuery={{ contact: l.contact.id, lead: l.id }} />
           <ActivityTimeline leadId={l.id} />
         </div>
       </div>

@@ -237,13 +237,14 @@ def move_lead(membership, lead: Lead, stage_id, lost_reason: str = "") -> Lead:
         stage.kind, LeadActivity.Kind.STAGE_CHANGED)
     _log(lead, kind, membership.user, body=lead.lost_reason, **{"from": previous.name, "to": stage.name})
 
-    payload = {"lead_id": str(lead.id), "contact_id": str(lead.contact_id), "from": previous.name,
+    payload = {"lead_id": str(lead.id), "contact_id": str(lead.contact_id), "title": lead.title,
+               "owner_id": str(lead.owner_id) if lead.owner_id else None, "from": previous.name,
                "to": stage.name, "status": lead.status, "value": str(lead.value), "currency": lead.currency,
                "source": lead.source,
                "source_reference": str(lead.source_reference) if lead.source_reference else None}
     publish("lead.stage_changed", payload, organization_id=lead.organization_id)
     if stage.kind == PipelineStage.Kind.WON:
-        # Nom d'événement de la spécification : déclencheur futur de BillFX (devis/facture).
+        # Nom d'événement de la spécification : BillFX y prépare un devis brouillon.
         publish("lead.converted", payload, organization_id=lead.organization_id)
     elif stage.kind == PipelineStage.Kind.LOST:
         publish("lead.lost", payload, organization_id=lead.organization_id)
