@@ -6,7 +6,7 @@ from common.serializers import StrictModelSerializer, StrictSerializer
 from .models import Invitation, Membership, Organization
 
 ORG_WRITABLE_FIELDS = ["name", "legal_name", "logo_url", "email", "phone", "country_code", "city", "address",
-                       "default_currency", "timezone", "sector"]
+                       "default_currency", "timezone", "sector", "require_mfa"]
 
 
 class OrganizationSerializer(serializers.ModelSerializer):

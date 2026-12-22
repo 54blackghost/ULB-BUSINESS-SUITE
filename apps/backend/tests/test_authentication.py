@@ -114,3 +114,27 @@ def test_me_update_only_allows_names(actor):
     assert bad.status_code == 400
     client.user.refresh_from_db()
     assert client.user.email == "alice@ulb.test" and not client.user.is_staff
+
+
+
+def test_clerk_requests_send_explicit_user_agent():
+    """Cloudflare (devant l'API Clerk) rejette le User-Agent par défaut de urllib (erreur 1010)."""
+    from apps.identity.clerk import USER_AGENT, _build_request
+
+    req = _build_request("https://api.clerk.com/v1/users/user_x", {"Authorization": "Bearer x"})
+    assert req.get_header("User-agent") == USER_AGENT
+    assert "python-urllib" not in USER_AGENT.lower()
+
+
+def test_user_without_email_gets_profile_refreshed(make_token, monkeypatch, settings):
+    """Compte créé sans profil (clé secrète absente à l'époque) : complété à la requête suivante."""
+    from apps.identity import services
+
+    settings.CLERK_SECRET_KEY = "sk_test_dummy"
+    User.objects.create_user(clerk_user_id="user_noemail")
+    monkeypatch.setattr(services, "fetch_user", lambda _id: {
+        "id": "user_noemail", "primary_email_address_id": "e1", "two_factor_enabled": True,
+        "email_addresses": [{"id": "e1", "email_address": "Moi@ULB.test", "verification": {"status": "verified"}}]})
+    assert _client(make_token("user_noemail")).get(ME).status_code == 200
+    user = User.objects.get(clerk_user_id="user_noemail")
+    assert user.email == "moi@ulb.test" and user.email_verified and user.mfa_enabled

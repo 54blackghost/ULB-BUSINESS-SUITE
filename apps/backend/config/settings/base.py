@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     "apps.notifications",
     "apps.audit",
     "apps.events",
+    "apps.platform",
     # Répertoire partagé + logiciels FX
     "apps.contacts",
     "apps.relancefx",
@@ -219,6 +220,7 @@ SPECTACULAR_SETTINGS = {
         "InvitationStatusEnum": "apps.organizations.models.Invitation.Status",
         "ModuleStatusEnum": "apps.modules_registry.models.Module.Status",
         "SubscriptionStatusEnum": "apps.subscriptions.models.Subscription.Status",
+        "PlatformStaffRoleEnum": "apps.platform.models.PlatformStaff.Role",
     },
 }
 API_DOCS_ENABLED = env_bool("API_DOCS_ENABLED", False)
@@ -266,6 +268,19 @@ CLERK_JWT_LEEWAY_SECONDS = env_int("CLERK_JWT_LEEWAY_SECONDS", 5)
 CLERK_JWKS_CACHE_SECONDS = env_int("CLERK_JWKS_CACHE_SECONDS", 3600)
 CLERK_HTTP_TIMEOUT_SECONDS = env_int("CLERK_HTTP_TIMEOUT_SECONDS", 5)
 WEBHOOK_TOLERANCE_SECONDS = env_int("WEBHOOK_TOLERANCE_SECONDS", 300)
+
+# --------------------------------------------------------------------------- #
+# Double authentification (preuve lue dans le claim `fva` du token Clerk)
+# --------------------------------------------------------------------------- #
+# true => tout utilisateur doit avoir vérifié un second facteur pour accéder aux
+# données d'une organisation (sinon chaque organisation choisit via `require_mfa`).
+MFA_REQUIRED_FOR_ALL = env_bool("MFA_REQUIRED_FOR_ALL", False)
+# Fenêtre de re-vérification pour les actions sensibles côté client (ex. retirer la 2FA obligatoire).
+MFA_REVERIFY_MINUTES = env_int("MFA_REVERIFY_MINUTES", 10)
+# Console plateforme : 2FA toujours obligatoire. Lecture : second facteur vérifié depuis
+# moins de N minutes ; écriture : depuis moins de M minutes (re-vérification « step-up »).
+PLATFORM_MFA_MAX_AGE_MINUTES = env_int("PLATFORM_MFA_MAX_AGE_MINUTES", 720)
+PLATFORM_MFA_RECENT_MINUTES = env_int("PLATFORM_MFA_RECENT_MINUTES", 10)
 
 # --------------------------------------------------------------------------- #
 # Règles métier ULB Core

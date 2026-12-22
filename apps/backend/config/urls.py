@@ -19,6 +19,7 @@ api_v1 = [
     path("", include("apps.subscriptions.urls")),
     path("", include("apps.notifications.urls")),
     path("", include("apps.audit.urls")),
+    path("", include("apps.platform.urls")),
     # Répertoire partagé et logiciels FX
     path("", include("apps.contacts.urls")),
     path("", include("apps.relancefx.urls")),

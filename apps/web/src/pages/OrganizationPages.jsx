@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Building2, Plus } from 'lucide-react'
+import { Building2, Plus, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -7,6 +7,7 @@ import { Alert, Avatar, Badge, Button, Card, Input, PageHeader, Select } from '.
 import { useApi } from '../context/ApiContext.jsx'
 import { useOrganization } from '../context/OrganizationContext.jsx'
 import { ApiError } from '../lib/api/errors.js'
+import { useMe } from '../lib/hooks.js'
 
 export const COUNTRIES = [
   ['CI', "Côte d'Ivoire"], ['SN', 'Sénégal'], ['CM', 'Cameroun'], ['BJ', 'Bénin'], ['BF', 'Burkina Faso'],
@@ -45,9 +46,20 @@ export function NewOrganizationPage() {
   })
   const fieldErrors = mutation.error instanceof ApiError ? mutation.error.fieldErrors : {}
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
+  const me = useMe()
 
   return (
     <div className="mx-auto max-w-2xl">
+      {me.data?.platform_role && !memberships.length && (
+        <div className="mb-6">
+          <Alert tone="info">
+            Vous faites partie de l'équipe ULB.{' '}
+            <Link to="/platform" className="inline-flex items-center gap-1 font-medium underline">
+              <ShieldCheck className="size-4" aria-hidden /> Ouvrir la console d'administration
+            </Link>
+          </Alert>
+        </div>
+      )}
       <PageHeader
         title={memberships.length ? 'Nouvelle organisation' : 'Créez votre entreprise'}
         description="Votre espace de travail sécurisé, isolé des autres entreprises. Vous en serez le propriétaire (Owner)."

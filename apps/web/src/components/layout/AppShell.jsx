@@ -1,7 +1,7 @@
 /**
  * Structure de l'application connectée : navigation latérale + barre supérieure.
  */
-import { UserButton } from '@clerk/react'
+import { UserButton, useUser } from '@clerk/react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
@@ -17,8 +17,11 @@ import {
   Plug,
   Plus,
   Settings,
+  ShieldAlert,
+  ShieldCheck,
   Sun,
   Users,
+  X,
 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
@@ -26,6 +29,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useApi } from '../../context/ApiContext.jsx'
 import { useOrganization } from '../../context/OrganizationContext.jsx'
 import { useTheme } from '../../context/ThemeContext.jsx'
+import { useMe } from '../../lib/hooks.js'
 import { ModuleIcon } from '../../lib/modules.jsx'
 import { Avatar } from '../ui/index.jsx'
 import { useUsableModules } from './ModuleGate.jsx'
@@ -38,6 +42,7 @@ const NAV = [
       { to: '/team', label: 'Équipe', icon: Users, permission: 'members.view' },
       { to: '/settings', label: 'Paramètres', icon: Settings },
       { to: '/activity', label: 'Activité', icon: Activity, permission: 'audit.view' },
+      { to: '/account/security', label: 'Sécurité du compte', icon: ShieldCheck },
     ],
   },
   {
@@ -138,6 +143,60 @@ function OrganizationSwitcher() {
   )
 }
 
+/** Visible uniquement pour l'équipe ULB (indication du serveur ; l'API revérifie tout). */
+export function PlatformConsoleLink() {
+  const me = useMe()
+  if (!me.data?.platform_role) return null
+  return (
+    <Link
+      to="/platform"
+      className="flex items-center gap-3 rounded-lg bg-ink-800 px-3 py-2 text-sm font-medium text-brand-400 ring-1 ring-ink-700 hover:bg-ink-700"
+    >
+      <ShieldCheck className="size-4" aria-hidden /> Console ULB
+    </Link>
+  )
+}
+
+const BANNER_KEY = 'ulb.mfaBannerDismissed'
+
+/** Invite à activer la 2FA tant qu'elle ne l'est pas (masquable pour la session). */
+function MfaBanner() {
+  const { user } = useUser()
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return sessionStorage.getItem(BANNER_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
+  if (!user || user.twoFactorEnabled || dismissed) return null
+  return (
+    <div className="mb-6 flex items-center gap-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30">
+      <ShieldAlert className="size-5 shrink-0" aria-hidden />
+      <p className="flex-1">
+        Protégez votre compte : activez la <strong>double authentification</strong>. Un mot de passe volé ne suffira plus
+        pour accéder à vos données.
+      </p>
+      <Link to="/account/security" className="font-medium underline">Activer</Link>
+      <button
+        type="button"
+        className="rounded p-1 hover:bg-amber-100 dark:hover:bg-amber-500/20"
+        aria-label="Masquer"
+        onClick={() => {
+          setDismissed(true)
+          try {
+            sessionStorage.setItem(BANNER_KEY, '1')
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        <X className="size-4" />
+      </button>
+    </div>
+  )
+}
+
 function Sidebar({ onNavigate }) {
   const { can } = useOrganization()
   const software = useSoftwareNav()
@@ -174,6 +233,7 @@ function Sidebar({ onNavigate }) {
           )
         })}
       </div>
+      <PlatformConsoleLink />
       <a
         href="mailto:support@ulb.africa"
         className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-300 hover:bg-ink-800 hover:text-white"
@@ -239,6 +299,7 @@ export function AppShell() {
       <div className="min-w-0">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <main className="mx-auto max-w-6xl px-4 py-8 lg:px-8">
+          <MfaBanner />
           <Outlet />
         </main>
       </div>

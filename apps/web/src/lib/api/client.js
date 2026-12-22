@@ -8,7 +8,9 @@
  * - les redirections sont refusées (un token ne peut pas être relayé ailleurs) ;
  * - délai maximal par requête ; identifiant X-Request-ID pour le support ;
  * - erreurs normalisées en ApiError (format uniforme du backend) ;
- * - un 401 déclenche UNE nouvelle tentative avec un token rafraîchi.
+ * - un 401 déclenche UNE nouvelle tentative avec un token rafraîchi ;
+ * - `freshToken: true` force un token neuf (ex. juste après une re-vérification 2FA,
+ *   pour que le serveur voie la nouvelle preuve de second facteur).
  */
 
 import { ApiError } from './errors.js'
@@ -22,7 +24,7 @@ function newRequestId() {
 export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT_MS, fetchImpl = globalThis.fetch }) {
   if (!baseUrl) throw new Error('baseUrl requis')
 
-  async function request(method, path, { body, query, signal } = {}, retried = false) {
+  async function request(method, path, { body, query, signal, freshToken = false } = {}, retried = false) {
     // Seuls des chemins relatifs à l'API sont acceptés : impossible de viser un autre domaine.
     if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) {
       throw new Error(`Chemin d'API invalide : ${path}`)
@@ -34,7 +36,7 @@ export function createApiClient({ baseUrl, getToken, timeoutMs = DEFAULT_TIMEOUT
       }
     }
 
-    const token = await getToken({ skipCache: retried })
+    const token = await getToken({ skipCache: retried || freshToken })
     const requestId = newRequestId()
     const headers = { Accept: 'application/json', 'X-Request-ID': requestId }
     if (token) headers.Authorization = `Bearer ${token}`

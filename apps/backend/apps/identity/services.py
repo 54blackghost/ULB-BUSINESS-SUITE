@@ -49,15 +49,48 @@ def apply_clerk_payload(user: User, data: dict) -> User:
     user.last_name = (data.get("last_name") or "")[:150]
     image = data.get("image_url") or ""
     user.avatar_url = image if image.startswith("https://") else ""
+    user.mfa_enabled = data.get("two_factor_enabled") is True
     if isinstance(updated_at, int):
         user.clerk_updated_at = updated_at
     user.save()
     return user
 
 
+PROFILE_RETRY_SECONDS = 600
+
+
+def refresh_profile(user: User) -> bool:
+    """Relit le profil Clerk d'un utilisateur (email, nom, 2FA). Renvoie True si appliqué."""
+    try:
+        profile = fetch_user(user.clerk_user_id)
+    except ClerkAPIError:
+        logger.warning("Profil Clerk indisponible pour %s.", user.clerk_user_id)
+        return False
+    if not profile:
+        return False
+    apply_clerk_payload(user, profile)
+    return True
+
+
+def _complete_missing_profile(user: User) -> None:
+    """
+    Un compte créé sans profil (clé secrète absente, Clerk injoignable, webhook non reçu)
+    reste sans email : invitations et console ULB deviennent impossibles. On retente la
+    lecture du profil, au plus une fois toutes les PROFILE_RETRY_SECONDS par compte.
+    """
+    from django.conf import settings
+    from django.core.cache import cache
+
+    if user.email or not settings.CLERK_SECRET_KEY:
+        return
+    if cache.add(f"clerk-profile-retry:{user.pk}", 1, PROFILE_RETRY_SECONDS):
+        refresh_profile(user)
+
+
 def get_or_provision_user(clerk_user_id: str) -> User:
     user = User.objects.filter(clerk_user_id=clerk_user_id).first()
     if user is not None:
+        _complete_missing_profile(user)
         return user
 
     try:

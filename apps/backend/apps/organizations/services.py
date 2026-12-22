@@ -54,6 +54,8 @@ def create_organization(user, data: dict, request=None) -> Organization:
     if owned >= settings.MAX_ORGANIZATIONS_PER_USER:
         raise ConflictError("Nombre maximal d'organisations atteint.", code="organization_limit_reached")
 
+    # La politique 2FA se règle après la création, avec ses garde-fous (voir update_organization).
+    data = {k: v for k, v in data.items() if k != "require_mfa"}
     org = Organization(created_by=user, slug=_unique_slug(data["name"]), **data)
     org.full_clean()
     org.save()
@@ -67,9 +69,31 @@ def create_organization(user, data: dict, request=None) -> Organization:
     return org
 
 
+def _assert_can_change_mfa_policy(actor_membership, *, enable: bool, request) -> None:
+    """
+    Politique 2FA de l'organisation :
+    - réservée aux Owners (elle peut couper l'accès de tous les membres) ;
+    - l'activer exige que l'acteur ait lui-même la 2FA (sinon il s'enfermerait dehors) ;
+    - la désactiver affaiblit la sécurité : re-vérification récente du second facteur exigée.
+    """
+    from apps.identity import mfa
+
+    if not is_owner(actor_membership):
+        raise ForbiddenError("Seul un Owner peut modifier la politique de double authentification.",
+                             code="owner_only")
+    if request is None:
+        raise ForbiddenError(code="permission_denied")
+    if enable:
+        mfa.require_mfa(request, "Activez d'abord la double authentification sur votre propre compte.")
+    else:
+        mfa.require_recent_mfa(request, settings.MFA_REVERIFY_MINUTES)
+
+
 @transaction.atomic
 def update_organization(actor_membership, data: dict, request=None) -> Organization:
     org = actor_membership.organization
+    if "require_mfa" in data and data["require_mfa"] != org.require_mfa:
+        _assert_can_change_mfa_policy(actor_membership, enable=data["require_mfa"], request=request)
     changes = {}
     for field, value in data.items():
         old = getattr(org, field)

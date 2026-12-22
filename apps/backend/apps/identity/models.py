@@ -42,6 +42,9 @@ class User(AbstractBaseUser, PermissionsMixin):
     avatar_url = models.URLField(max_length=2048, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
+    # Indicatif (synchronisé depuis Clerk) : la 2FA est-elle configurée sur le compte ?
+    # Les décisions d'accès reposent sur le token de session (claim fva), jamais sur ce champ.
+    mfa_enabled = models.BooleanField(default=False)
     # Horodatage Clerk (ms) de la dernière mise à jour appliquée : ignore les webhooks obsolètes.
     clerk_updated_at = models.BigIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

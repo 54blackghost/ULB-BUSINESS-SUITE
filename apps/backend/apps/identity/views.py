@@ -14,23 +14,54 @@ from rest_framework.views import APIView
 
 from apps.events.models import ProcessedWebhook
 
-from . import services, webhooks
+from . import mfa, services, webhooks
 from .serializers import MeSerializer, MeUpdateSerializer
 
 logger = logging.getLogger("ulb.identity.webhooks")
 
 
+def _me_payload(request) -> dict:
+    """
+    Profil + état de sécurité de la SESSION courante.
+
+    `session_mfa_verified` vient du token signé (claim fva) ; `platform_role` indique à
+    l'interface s'il faut proposer la console d'administration ULB. Ce sont des
+    indications d'affichage : chaque route protégée revérifie tout côté serveur.
+    """
+    from apps.platform.services import get_active_staff
+
+    staff = get_active_staff(request.user)
+    return {**MeSerializer(request.user).data,
+            "session_mfa_verified": mfa.has_verified_mfa(request),
+            "platform_role": staff.role if staff else None}
+
+
 class MeView(APIView):
     @extend_schema(responses=MeSerializer, tags=["identity"])
     def get(self, request):
-        return Response(MeSerializer(request.user).data)
+        return Response(_me_payload(request))
 
     @extend_schema(request=MeUpdateSerializer, responses=MeSerializer, tags=["identity"])
     def patch(self, request):
         serializer = MeUpdateSerializer(request.user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(MeSerializer(request.user).data)
+        return Response(_me_payload(request))
+
+
+class MfaConfirmView(APIView):
+    """
+    Confirme que la session courante a vérifié un second facteur récemment.
+
+    Utilisée juste après l'activation de la 2FA : la session ouverte avant l'activation
+    ne porte pas encore de preuve de second facteur. L'appel renvoie l'indice de
+    re-vérification Clerk ; une fois le code saisi, la session est « élevée ».
+    """
+
+    @extend_schema(request=None, responses={200: dict}, tags=["identity"])
+    def post(self, request):
+        mfa.request_reverification(request, settings.MFA_REVERIFY_MINUTES)
+        return Response({"session_mfa_verified": True})
 
 
 class ClerkWebhookView(APIView):

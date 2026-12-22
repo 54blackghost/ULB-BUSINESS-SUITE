@@ -21,7 +21,8 @@ class MeSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "email", "email_verified", "first_name", "last_name", "full_name", "avatar_url", "created_at"]
+        fields = ["id", "email", "email_verified", "first_name", "last_name", "full_name", "avatar_url", "mfa_enabled",
+                  "created_at"]
         read_only_fields = fields
 
 

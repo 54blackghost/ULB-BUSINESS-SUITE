@@ -33,6 +33,8 @@ class Organization(TimeStampedModel):
     timezone = models.CharField(max_length=64, default="Africa/Abidjan", validators=[validate_timezone])
     sector = models.CharField(max_length=100, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    # Exige un second facteur vérifié (2FA) de chaque membre pour accéder aux données.
+    require_mfa = models.BooleanField(default=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+")
     deactivated_at = models.DateTimeField(null=True, blank=True)
 

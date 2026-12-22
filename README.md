@@ -31,8 +31,10 @@ Ce dépôt contient le socle **ULB Core** :
     - **RelanceFX** : pipeline Kanban configurable, opportunités, relances, indicateurs, quota par offre ;
     - **TeamBox** : boîte de réception partagée, assignation, notes internes, statuts, création d'opportunité depuis une conversation ;
     - accès réservé aux logiciels activés et payés, visibilité « mes dossiers » pour les commerciaux.
+11. **Console d'administration ULB** (`/platform`) pour vous et vos employés : organisations, comptes, offres, équipe ULB, audit global, avec des rôles Support / Administrateur / Propriétaire ([guide](docs/modules/platform-console.md)).
+12. **Double authentification** : obligatoire pour la console, activable par organisation ou pour toute la plateforme, et re-vérification avant les actions sensibles ([guide](docs/security/mfa.md)).
 
-**Tests : 135 tests backend (dont toutes les attaques JWT connues, l'isolation inter-entreprises sur chaque route et le contrat front/back) + 22 tests frontend.**
+**Tests : 184 tests backend (dont toutes les attaques JWT connues, l’isolation inter-entreprises sur chaque route, la console ULB et la 2FA, et le contrat front/back) + 27 tests frontend.**
 
 ---
 
@@ -49,7 +51,7 @@ Ce dépôt contient le socle **ULB Core** :
 Dans le tableau de bord Clerk de votre application **Development** :
 
 1. **Configure → API keys** : notez la *Publishable key* (`pk_test_...`), la *Secret key* (`sk_test_...`) et la *Frontend API URL* (`https://xxx.clerk.accounts.dev`).
-2. **User & authentication** : activez Email et Google ; exigez la vérification de l'email.
+2. **User & authentication** : activez Email et Google ; exigez la vérification de l'email. Section **Multi-factor** : activez *Authenticator application* et *Backup codes* ([docs/security/mfa.md](docs/security/mfa.md)).
 3. (Optionnel en local) **Webhooks** : ajoutez un endpoint `https://<votre-tunnel>/api/v1/webhooks/clerk/` avec les événements `user.created`, `user.updated`, `user.deleted`, et notez le *Signing secret* (`whsec_...`). Sans webhook, le backend crée l'utilisateur à sa première requête (si `CLERK_SECRET_KEY` est renseignée).
 
 > Créez trois instances Clerk distinctes (Development, Staging, Production) et ne partagez jamais une clé secrète entre elles.
@@ -99,6 +101,8 @@ Ouvrez http://localhost:5173, créez un compte, puis votre première organisatio
 | Build frontend | `cd apps\web; pnpm build` puis `pnpm preview` (avec en-têtes de sécurité) |
 | Données de référence | `python manage.py bootstrap_core` (idempotent) |
 | Traiter les événements | `python manage.py process_outbox` (`--loop` pour un worker continu) |
+| Relire les profils depuis Clerk (comptes sans email) | `python manage.py sync_clerk_profiles` |
+| Désigner le premier Propriétaire de la console ULB | `python manage.py platform_owner --email vous@exemple.com` |
 | Exporter le schéma OpenAPI | `python manage.py spectacular --file docs/api/openapi.yaml` |
 
 En développement, les emails (invitations) s'affichent dans le terminal du backend.
@@ -140,6 +144,7 @@ ULB_Business_Suite/
 - [Architecture](docs/architecture/overview.md) et [décisions (ADR)](docs/architecture/decisions)
 - [Modèle de sécurité](docs/security/security-model.md) et [checklist de mise en production](docs/security/production-checklist.md)
 - [Logiciels livrés : Contacts, RelanceFX, TeamBox](docs/modules/README.md)
+- [Console d'administration ULB](docs/modules/platform-console.md) · [Double authentification](docs/security/mfa.md)
 - [Référence API](docs/api/README.md)
 - [Guide du développeur backend](docs/guides/backend.md) · [frontend](docs/guides/frontend.md)
 - [Journal des modifications](CHANGELOG.md)

@@ -5,6 +5,7 @@
 | **Contacts** (socle partagé) | Référentiel clients/prospects commun à RelanceFX, TeamBox et aux futurs logiciels | ci-dessous |
 | **RelanceFX** | CRM : pipeline, opportunités, relances | [relancefx.md](relancefx.md) |
 | **TeamBox** | Boîte de réception partagée multi-canal | [teambox.md](teambox.md) |
+| **Console ULB** (administration de la plateforme) | Gestion des organisations, des comptes, des offres et de l'équipe ULB | [platform-console.md](platform-console.md) |
 
 ## Règles communes
 

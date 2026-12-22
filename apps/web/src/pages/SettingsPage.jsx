@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Save } from 'lucide-react'
+import { Save, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 
 import { Can } from '../components/layout/guards.jsx'
-import { Alert, Button, Card, ErrorState, Input, LoadingState, Modal, PageHeader, Select } from '../components/ui/index.jsx'
+import { Alert, Badge, Button, Card, ErrorState, Input, LoadingState, Modal, PageHeader, Select } from '../components/ui/index.jsx'
 import { useApi } from '../context/ApiContext.jsx'
 import { useOrganization } from '../context/OrganizationContext.jsx'
 import { ApiError } from '../lib/api/errors.js'
+import { useStepUp } from '../lib/stepUp.js'
 import { COUNTRIES, CURRENCIES, TIMEZONES } from './OrganizationPages.jsx'
 
 const FIELDS = ['name', 'legal_name', 'sector', 'email', 'phone', 'country_code', 'city', 'address', 'default_currency', 'timezone', 'logo_url']
@@ -56,6 +57,69 @@ function OrganizationForm({ organization }) {
         </div>
       )}
     </form>
+  )
+}
+
+/**
+ * Politique 2FA de l'organisation (Owner uniquement — revérifié par le serveur).
+ * L'activer exige que l'Owner ait lui-même la 2FA ; la désactiver exige une re-vérification.
+ */
+function SecurityPolicy({ organization }) {
+  const api = useApi()
+  const { orgId, role } = useOrganization()
+  const queryClient = useQueryClient()
+  const stepUp = useStepUp()
+  const isOwner = role?.slug === 'owner'
+  const mutation = useMutation({
+    mutationFn: (value) => stepUp(() => api.updateOrganization(orgId, { require_mfa: value })),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['org', orgId] })
+      queryClient.invalidateQueries({ queryKey: ['me', 'organizations'] })
+    },
+  })
+  const enabled = organization.require_mfa
+
+  return (
+    <Card className="mt-6">
+      <div className="flex flex-wrap items-start gap-4">
+        <span className="rounded-full bg-brand-50 p-3 text-brand-600 dark:bg-brand-500/10 dark:text-brand-400">
+          <ShieldCheck className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="font-semibold">Double authentification obligatoire</h2>
+            <Badge tone={enabled ? 'success' : 'neutral'}>{enabled ? 'Activée' : 'Désactivée'}</Badge>
+          </div>
+          <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
+            Lorsqu'elle est activée, chaque membre doit s'être connecté avec un second facteur (application
+            d'authentification) pour accéder aux données de {organization.name}. Les membres sans 2FA sont guidés pour
+            l'activer.
+          </p>
+          {isOwner ? (
+            <Button
+              className="mt-4"
+              variant={enabled ? 'secondary' : 'primary'}
+              loading={mutation.isPending}
+              onClick={() => mutation.mutate(!enabled)}
+            >
+              {enabled ? 'Ne plus exiger la 2FA' : 'Exiger la 2FA pour tous les membres'}
+            </Button>
+          ) : (
+            <p className="mt-3 text-xs text-ink-400">Seul un Owner peut modifier ce réglage.</p>
+          )}
+          {mutation.error?.code === 'mfa_required' ? (
+            <div className="mt-3">
+              <Alert>
+                Activez d'abord la double authentification sur votre propre compte,{' '}
+                <Link to="/account/security" className="font-medium underline">dans la sécurité du compte</Link>.
+              </Alert>
+            </div>
+          ) : (
+            mutation.error && <div className="mt-3"><Alert>{mutation.error.userMessage}</Alert></div>
+          )}
+        </div>
+      </div>
+    </Card>
   )
 }
 
@@ -118,6 +182,7 @@ export default function SettingsPage() {
       <Card>
         <OrganizationForm key={org.data.updated_at} organization={org.data} />
       </Card>
+      <SecurityPolicy organization={org.data} />
       <Can permission="organization.delete">
         <DangerZone organization={org.data} />
       </Can>

@@ -24,6 +24,7 @@ logger = logging.getLogger("ulb.identity.clerk")
 
 ALLOWED_ALGORITHMS = ["RS256"]
 MAX_TOKEN_LENGTH = 8192
+USER_AGENT = "ulb-core/1.0"
 
 
 class ClerkTokenError(Exception):
@@ -34,10 +35,17 @@ class ClerkAPIError(Exception):
     pass
 
 
+def _build_request(url: str, headers: dict | None = None) -> urllib.request.Request:
+    # User-Agent explicite : Cloudflare (devant l'API Clerk) rejette celui de urllib
+    # par défaut (« Python-urllib », erreur 1010 → 403).
+    return urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT,  # noqa: S310
+                                                **(headers or {})})
+
+
 def _http_get_json(url: str, headers: dict | None = None) -> dict:
     if not url.startswith("https://"):
         raise ClerkAPIError("Seules les URL https sont autorisées pour Clerk.")
-    req = urllib.request.Request(url, headers={"Accept": "application/json", **(headers or {})})  # noqa: S310
+    req = _build_request(url, headers)
     try:
         with urllib.request.urlopen(req, timeout=settings.CLERK_HTTP_TIMEOUT_SECONDS) as resp:  # noqa: S310
             return json.loads(resp.read(1_000_000))

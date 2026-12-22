@@ -27,6 +27,10 @@ Le client ne reçoit qu'un message générique ; la raison précise du rejet res
 
 L'API n'utilise **aucun cookie** : authentification exclusivement par en-tête `Authorization: Bearer`. Il n'y a donc pas de surface CSRF sur l'API (`CORS_ALLOW_CREDENTIALS = False`, `credentials: 'omit'` côté client).
 
+### Double authentification (2FA)
+
+La preuve du second facteur est lue dans le token signé (claim `fva`) ; un token sans `fva` exploitable vaut « pas de 2FA ». La 2FA est obligatoire pour la console ULB. Elle peut être imposée par organisation (`require_mfa`, Owner uniquement) ou à toute la plateforme (`MFA_REQUIRED_FOR_ALL`). Les actions sensibles exigent une re-vérification récente (fenêtre Clerk `useReverification`). Détails : [mfa.md](mfa.md).
+
 ## 2. Webhooks Clerk
 
 [apps/identity/webhooks.py](../../apps/backend/apps/identity/webhooks.py) — `test_webhooks.py`
@@ -59,6 +63,19 @@ Prévention de l'escalade de privilèges — [apps/access/services.py](../../app
 - On ne peut pas modifier / retirer un membre dont le rôle dépasse le sien.
 - Une organisation garde toujours au moins un Owner.
 - Les rôles système sont immuables ; un rôle personnalisé n'est utilisable que dans son organisation.
+
+### Console d'administration ULB (`/platform`)
+
+[apps/platform/permissions.py](../../apps/backend/apps/platform/permissions.py) — `test_platform_admin.py`
+
+1. Toute route `/platform/…` passe par `PlatformPermission`. Un utilisateur hors de l'équipe ULB reçoit **404** : la console n'existe pas pour lui.
+2. **2FA obligatoire**, sans exception (seule `GET /platform/me/` répond avant, pour guider l'utilisateur). Second facteur de moins de 12 h pour lire, de moins de 10 min pour écrire.
+3. Permission explicite par méthode HTTP (`required_platform_permissions`). Une vue sans politique est refusée.
+4. Anti-escalade : on ne gère que des rôles inférieurs au sien. Personne ne modifie son propre accès. Il reste toujours au moins un Propriétaire.
+5. Le premier Propriétaire ne peut être créé qu'en ligne de commande, sur le serveur (`platform_owner`).
+6. Les actions de modération exigent un motif et sont auditées (`platform.*`, rôle ULB inclus).
+
+Guide : [platform-console.md](../modules/platform-console.md).
 
 ## 4. Validation des entrées
 
@@ -121,6 +138,7 @@ En production multi-serveurs, `REDIS_URL` est requis pour un compteur partagé.
 
 | Sujet | État | Action prévue |
 |---|---|---|
+| Suspension du compte Clerk lors d'une désactivation ULB | Désactivation locale (toutes les requêtes ULB sont refusées) | Bannir aussi via l'API Clerk si nécessaire |
 | PostgreSQL Row-Level Security | Non activé (isolation applicative testée) | [ADR-005](../architecture/decisions/ADR-005-rls-differe.md) |
 | Droits SQL append-only sur `audit_logs` | À configurer à l'installation de PostgreSQL | `REVOKE UPDATE, DELETE ON audit_logs FROM ulb_app;` |
 | Paiement en ligne | Non branché (402 explicite) | Choix des prestataires par pays |

@@ -2,6 +2,29 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Versionnement sémantique.
 
+## [0.3.0] — 2026-12-22 — Console d'administration ULB + double authentification
+
+### Ajouté
+- **Console d'administration ULB** (`/platform`, domaine `apps.platform`) : vue d'ensemble, organisations (recherche, détail, suspension / réactivation motivées, attribution d'offre sans paiement), utilisateurs (détail, désactivation / réactivation), équipe ULB (ajout, changement de rôle, révocation avec historique), journal d'audit global.
+- Rôles de l'équipe ULB **Support / Administrateur / Propriétaire** (9 permissions `platform.*`), anti-escalade, au moins un Propriétaire actif en permanence, aucune modification de son propre accès.
+- Commande `platform_owner` pour désigner le premier Propriétaire (accès serveur requis).
+- **Double authentification** appliquée côté serveur à partir du claim `fva` du token Clerk (`apps/identity/mfa.py`) : obligatoire pour la console (12 h en lecture, 10 min en écriture), politique `require_mfa` par organisation (Owner uniquement, avec garde-fous), option globale `MFA_REQUIRED_FOR_ALL`.
+- Re-vérification « step-up » : réponse `403 reverification_required` compatible avec `useReverification` de Clerk, puis l'action est rejouée automatiquement (`src/lib/stepUp.js`).
+- `GET /me/` expose `mfa_enabled`, `session_mfa_verified`, `platform_role` ; nouvelle route `POST /me/mfa/confirm/`.
+- `User.mfa_enabled` synchronisé depuis le webhook Clerk (`two_factor_enabled`), à titre indicatif.
+- Interface : page **Sécurité du compte** (composant Clerk `<UserProfile>`), bandeau d'incitation à la 2FA, écran « Double authentification requise », réglage 2FA dans les Paramètres, lien Console ULB pour l'équipe.
+- Tests : 49 tests backend (accès, 2FA, `fva` absent ou mal formé, re-vérification, matrice des rôles, anti-escalade, audit, amorçage) et 5 tests frontend.
+- Documentation : [platform-console.md](docs/modules/platform-console.md), [mfa.md](docs/security/mfa.md), API, modèle de sécurité, checklist.
+
+### Corrigé
+- Lecture des profils Clerk impossible : Cloudflare (devant l'API Clerk) rejetait le User-Agent par défaut de urllib (erreur 1010 → 403). Les appels envoient désormais `User-Agent: ulb-core/1.0`.
+- Un compte créé sans profil (clé secrète absente, webhook non reçu) restait sans email : le profil est maintenant relu automatiquement (au plus une fois toutes les 10 min par compte). Nouvelle commande `sync_clerk_profiles`.
+- « Confirmer avec mon code 2FA » échouait (403 `mfa_required`) juste après l'activation de la 2FA : une session sans preuve de second facteur reçoit désormais l'indice de re-vérification, et la fenêtre Clerk demande le code.
+- Vérifications au démarrage (`ulb.E001`, `ulb.E002`, `ulb.W001`) : Django refuse de démarrer si `CLERK_ISSUER` est vide ou n'est pas en https (sinon tout répond 401), et avertit si `CLERK_SECRET_KEY` manque.
+
+### Migrations
+- `identity.0002_user_mfa_enabled`, `organizations.0002_organization_require_mfa`, `platform.0001_initial`.
+
 ## [0.2.0] — 2026-12-22 — Premier logiciel : RelanceFX + TeamBox
 
 ### Ajouté

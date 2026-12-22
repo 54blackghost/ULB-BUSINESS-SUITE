@@ -61,6 +61,16 @@ class OrganizationPermission(BasePermission):
         request.membership = membership
         request.organization = membership.organization
 
+        # Double authentification exigée par la plateforme ou par l'organisation.
+        # La preuve vient du token signé (claim fva), jamais d'une donnée du client.
+        from django.conf import settings
+
+        if settings.MFA_REQUIRED_FOR_ALL or membership.organization.require_mfa:
+            from apps.identity.mfa import require_mfa
+
+            require_mfa(request, "Cette organisation exige la double authentification. "
+                                 "Activez-la dans votre compte pour continuer.")
+
         # Logiciel FX : la route n'existe pour l'organisation que si le module est
         # activé ET couvert par un abonnement vivant (un abonnement expiré coupe l'accès
         # immédiatement, sans attendre une tâche de maintenance).

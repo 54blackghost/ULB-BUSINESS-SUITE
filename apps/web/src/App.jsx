@@ -5,6 +5,8 @@
  *   /sign-in, /sign-up            publiques (Clerk)
  *   /invitations/accept           gère elle-même l'état connecté / non connecté
  *   RequireAuth
+ *     /account/security           sécurité du compte (2FA), sans organisation requise
+ *     /platform/*                 console d'administration ULB (équipe ULB + 2FA, vérifié par l'API)
  *     OrganizationProvider
  *       /organizations/new        accessible même sans organisation (onboarding)
  *       RequireOrganization > AppShell
@@ -53,6 +55,17 @@ const LeadDetailPage = crm('RelanceFXPages', 'LeadDetailPage')
 const FollowUpsPage = crm('RelanceFXPages', 'FollowUpsPage')
 const PipelineSettingsPage = crm('RelanceFXPages', 'PipelineSettingsPage')
 const TeamBoxPage = crm('TeamBoxPage', 'default')
+const AccountSecurityPage = lazy(() => import('./pages/AccountSecurityPage.jsx'))
+const StandaloneLayout = lazy(() => import('./pages/AccountSecurityPage.jsx').then((m) => ({ default: m.StandaloneLayout })))
+const PlatformLayout = lazy(() => import('./pages/platform/PlatformLayout.jsx'))
+const platform = (name) => lazy(() => import('./pages/platform/PlatformPages.jsx').then((m) => ({ default: m[name] })))
+const PlatformOverviewPage = platform('PlatformOverviewPage')
+const PlatformOrganizationsPage = platform('PlatformOrganizationsPage')
+const PlatformOrganizationDetailPage = platform('PlatformOrganizationDetailPage')
+const PlatformUsersPage = platform('PlatformUsersPage')
+const PlatformUserDetailPage = platform('PlatformUserDetailPage')
+const PlatformTeamPage = platform('PlatformTeamPage')
+const PlatformAuditPage = platform('PlatformAuditPage')
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -113,6 +126,21 @@ const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          { element: <StandaloneLayout />, children: [{ path: '/account/security', element: <AccountSecurityPage /> }] },
+          {
+            path: '/platform',
+            element: <PlatformLayout />,
+            children: [
+              { index: true, element: <PlatformOverviewPage /> },
+              { path: 'organizations', element: <PlatformOrganizationsPage /> },
+              { path: 'organizations/:organizationId', element: <PlatformOrganizationDetailPage /> },
+              { path: 'users', element: <PlatformUsersPage /> },
+              { path: 'users/:userId', element: <PlatformUserDetailPage /> },
+              { path: 'team', element: <PlatformTeamPage /> },
+              { path: 'audit', element: <PlatformAuditPage /> },
+              { path: '*', element: <NotFoundPage /> },
+            ],
+          },
           {
             element: <OrganizationLayout />,
             children: [

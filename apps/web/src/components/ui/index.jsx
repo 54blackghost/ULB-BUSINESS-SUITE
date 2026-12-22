@@ -2,8 +2,9 @@
  * Design system ULB — composants de base.
  * Tous les textes sont rendus par React (échappement automatique) : aucune injection HTML.
  */
-import { AlertTriangle, Inbox, Loader2, X } from 'lucide-react'
+import { AlertTriangle, Inbox, Loader2, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
+import { Link } from 'react-router'
 
 const cx = (...classes) => classes.filter(Boolean).join(' ')
 
@@ -163,7 +164,27 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action }) {
   )
 }
 
+/** La 2FA est exigée (par l'organisation, la plateforme ou la console ULB). */
+export function MfaRequiredState({ description }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-14 text-center" role="alert">
+      <span className="rounded-full bg-brand-100 p-3 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
+        <ShieldCheck className="size-6" aria-hidden />
+      </span>
+      <p className="mt-4 font-medium">Double authentification requise</p>
+      <p className="mt-1 max-w-md text-sm text-ink-500 dark:text-ink-400">
+        {description ??
+          "Cet espace exige un second facteur (application d'authentification). Activez-le dans la sécurité de votre compte, puis confirmez-le."}
+      </p>
+      <Link to="/account/security" className="mt-5">
+        <Button icon={ShieldCheck}>Configurer la double authentification</Button>
+      </Link>
+    </div>
+  )
+}
+
 export function ErrorState({ error, onRetry }) {
+  if (error?.code === 'mfa_required') return <MfaRequiredState />
   return (
     <div className="flex flex-col items-center justify-center py-14 text-center" role="alert">
       <span className="rounded-full bg-red-100 p-3 text-red-600 dark:bg-red-500/15">

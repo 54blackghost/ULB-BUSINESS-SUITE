@@ -19,6 +19,7 @@ function slug(value) {
 const org = (orgId, suffix = '') => `/organizations/${assertUuid(orgId)}/${suffix}`
 const rfx = (orgId, suffix) => org(orgId, `relancefx/${suffix}`)
 const tb = (orgId, suffix) => org(orgId, `teambox/${suffix}`)
+const pf = (suffix = '') => `/platform/${suffix}`
 
 export function buildEndpoints(api) {
   return {
@@ -26,6 +27,7 @@ export function buildEndpoints(api) {
     me: () => api.get('/me/'),
     updateMe: (data) => api.patch('/me/', data),
     myOrganizations: () => api.get('/me/organizations/'),
+    confirmMfa: () => api.post('/me/mfa/confirm/', undefined, { freshToken: true }),
 
     // Organisations
     createOrganization: (data) => api.post('/organizations/', data),
@@ -112,5 +114,25 @@ export function buildEndpoints(api) {
       api.post(tb(orgId, `conversations/${assertUuid(id)}/assign/`), { user_id: userId ? assertUuid(userId) : null }),
     tbMessages: (orgId, id) => api.get(tb(orgId, `conversations/${assertUuid(id)}/messages/`)),
     tbPostMessage: (orgId, id, data) => api.post(tb(orgId, `conversations/${assertUuid(id)}/messages/`), data),
+
+    // Console d'administration ULB (équipe ULB uniquement, 2FA obligatoire côté serveur)
+    platformMe: () => api.get(pf('me/')),
+    platformOverview: () => api.get(pf('overview/')),
+    platformOrganizations: (query = {}) => api.get(pf('organizations/'), { query }),
+    platformOrganization: (id) => api.get(pf(`organizations/${assertUuid(id)}/`)),
+    platformSuspendOrganization: (id, reason) => api.post(pf(`organizations/${assertUuid(id)}/suspend/`), { reason }),
+    platformReactivateOrganization: (id, reason) =>
+      api.post(pf(`organizations/${assertUuid(id)}/reactivate/`), { reason }),
+    platformAssignPlan: (id, data) => api.post(pf(`organizations/${assertUuid(id)}/subscription/`), data),
+    platformPlans: () => api.get(pf('plans/')),
+    platformUsers: (query = {}) => api.get(pf('users/'), { query }),
+    platformUser: (id) => api.get(pf(`users/${assertUuid(id)}/`)),
+    platformDeactivateUser: (id, reason) => api.post(pf(`users/${assertUuid(id)}/deactivate/`), { reason }),
+    platformReactivateUser: (id, reason) => api.post(pf(`users/${assertUuid(id)}/reactivate/`), { reason }),
+    platformStaff: () => api.get(pf('staff/')),
+    platformGrantStaff: (data) => api.post(pf('staff/'), data),
+    platformChangeStaffRole: (id, role) => api.patch(pf(`staff/${assertUuid(id)}/`), { role }),
+    platformRevokeStaff: (id) => api.delete(pf(`staff/${assertUuid(id)}/`)),
+    platformAuditLogs: (query = {}) => api.get(pf('audit-logs/'), { query }),
   }
 }

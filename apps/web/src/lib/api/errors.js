@@ -19,6 +19,11 @@ const MESSAGES = {
   privilege_escalation: 'Vous ne pouvez pas accorder plus de droits que les vôtres.',
   owner_only: 'Action réservée au propriétaire (Owner).',
   last_owner: "L'organisation doit conserver au moins un Owner.",
+  mfa_required: 'La double authentification (2FA) est requise. Activez-la dans la sécurité de votre compte.',
+  reverification_required: 'Confirmez votre identité avec votre second facteur pour continuer.',
+  reverification_cancelled: 'Vérification annulée : action non effectuée.',
+  last_platform_owner: 'La plateforme doit conserver au moins un Propriétaire.',
+  self_staff_change: 'Vous ne pouvez pas modifier votre propre accès.',
 }
 
 export class ApiError extends Error {

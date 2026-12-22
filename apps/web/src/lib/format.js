@@ -30,6 +30,16 @@ const AUDIT_LABELS = {
   'module.deactivated': 'a désactivé un logiciel',
   'subscription.changed': "a changé d'offre",
   'subscription.cancel_scheduled': 'a programmé la résiliation',
+  // Console ULB
+  'platform.staff.bootstrapped': 'a été désigné Propriétaire de la plateforme (serveur)',
+  'platform.staff.granted': "a donné un accès à l'équipe ULB",
+  'platform.staff.role_changed': "a modifié le rôle d'un membre de l'équipe ULB",
+  'platform.staff.revoked': "a retiré un accès à l'équipe ULB",
+  'platform.organization.suspended': 'a suspendu une organisation',
+  'platform.organization.reactivated': 'a réactivé une organisation',
+  'platform.subscription.assigned': 'a attribué une offre',
+  'platform.user.deactivated': 'a désactivé un compte utilisateur',
+  'platform.user.reactivated': 'a réactivé un compte utilisateur',
 }
 export const auditLabel = (action) => AUDIT_LABELS[action] ?? action
 

@@ -47,7 +47,8 @@ Légende : *permission* = permission RBAC exigée dans l'organisation de l'URL.
 
 | Méthode | Route | Permission | Description |
 |---|---|---|---|
-| GET | `/me/` | authentifié | Profil courant |
+| GET | `/me/` | authentifié | Profil courant, avec `mfa_enabled` (compte), `session_mfa_verified` (session, d'après le token) et `platform_role` (rôle dans l'équipe ULB ou `null`) |
+| POST | `/me/mfa/confirm/` | authentifié | Confirme un second facteur vérifié il y a moins de `MFA_REVERIFY_MINUTES` ; sinon `403 reverification_required` (indice Clerk dans `details`) |
 | PATCH | `/me/` | authentifié | Modifier `first_name`, `last_name` (email/mot de passe : dans Clerk) |
 | GET | `/me/organizations/` | authentifié | Mes adhésions actives, avec rôle et permissions |
 
@@ -156,6 +157,29 @@ Requiert RelanceFX **ou** TeamBox actif (sinon `403 module_inactive`).
 | GET / POST | `conversations/{conversation_id}/messages/` | `teambox.view` / `teambox.reply` — `direction`: `outbound`, `note`, `inbound` |
 
 Codes d'erreur métier propres aux logiciels : `module_inactive`, `contact_duplicate`, `quota_reached`, `assign_forbidden`, `assignee_invalid`, `assignee_no_access`, `contact_empty`, `stage_in_use`, `stage_kind_required`, `stage_limit`, `stage_order_invalid`, `followup_done` (voir les messages renvoyés par l'API).
+
+### Console d'administration ULB
+
+Préfixe `/platform/`. Réservée à l'équipe ULB : **404** pour toute autre personne. 2FA obligatoire (`403 mfa_required`), et re-vérification de moins de 10 min pour toute écriture (`403 reverification_required`). Guide : [platform-console.md](../modules/platform-console.md).
+
+| Méthode | Route | Permission ULB | Description |
+|---|---|---|---|
+| GET | `me/` | membre de l'équipe (sans 2FA) | `user_id`, `role`, `role_label`, `permissions`, `mfa_verified`, `mfa_age_minutes` |
+| GET | `overview/` | `platform.overview.view` | Statistiques : organisations, utilisateurs, taux de 2FA, abonnements par offre |
+| GET | `organizations/?search=&status=&page=` | `platform.organizations.view` | Toutes les organisations (paginé) |
+| GET | `organizations/{id}/` | `platform.organizations.view` | Détail : membres, abonnement, logiciels actifs |
+| POST | `organizations/{id}/suspend/` | `platform.organizations.manage` | `{"reason"}` : suspension, les membres perdent l'accès |
+| POST | `organizations/{id}/reactivate/` | `platform.organizations.manage` | `{"reason"}` |
+| POST | `organizations/{id}/subscription/` | `platform.subscriptions.manage` | `{"plan_code", "period_days"?, "reason"}` : attribution d'une offre sans paiement |
+| GET | `plans/` | `platform.organizations.view` | Offres actives, y compris non publiques |
+| GET | `users/?search=&status=&page=` | `platform.users.view` | Tous les comptes |
+| GET | `users/{id}/` | `platform.users.view` | Détail et adhésions |
+| POST | `users/{id}/deactivate/` · `reactivate/` | `platform.users.manage` | `{"reason"}` |
+| GET / POST | `staff/` | `platform.staff.view` / `platform.staff.manage` | Équipe ULB ; POST `{"email", "role"}` (`support`, `admin`, `owner`) |
+| PATCH / DELETE | `staff/{id}/` | `platform.staff.manage` | Changer le rôle `{"role"}` / révoquer l'accès |
+| GET | `audit-logs/?scope=platform&organization=&action=` | `platform.audit.view` | Journal d'audit global |
+
+Codes d'erreur propres : `mfa_required`, `reverification_required`, `privilege_escalation`, `self_staff_change`, `self_account_change`, `last_platform_owner`, `already_staff`, `staff_revoked`, `user_not_found`, `email_not_verified`, `organization_not_active`, `organization_already_active`, `plan_not_found`, `free_plan_no_period`, `user_state_unchanged`.
 
 ### Système
 

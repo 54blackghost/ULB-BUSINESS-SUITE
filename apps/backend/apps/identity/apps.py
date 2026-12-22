@@ -7,4 +7,4 @@ class IdentityConfig(AppConfig):
     verbose_name = "Identity"
 
     def ready(self):
-        from . import schema  # noqa: F401 — enregistre l'extension OpenAPI
+        from . import checks, schema  # noqa: F401 — vérifications de config + extension OpenAPI
