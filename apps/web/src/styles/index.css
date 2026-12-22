@@ -1,0 +1,41 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+/* Mode sombre piloté par la classe .dark sur <html> (voir theme-init.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Identité visuelle ULB Business Suite */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fff8eb;
+  --color-brand-100: #ffecc6;
+  --color-brand-200: #ffd788;
+  --color-brand-300: #ffbf4a;
+  --color-brand-400: #ffad20;
+  --color-brand-500: #ffa500; /* Orange doux ULB */
+  --color-brand-600: #e08600;
+  --color-brand-700: #b96002;
+  --color-brand-800: #964a08;
+
+  --color-ink-50: #f5f5f5; /* Gris ULB */
+  --color-ink-100: #e8e8e8;
+  --color-ink-200: #d4d4d4;
+  --color-ink-300: #a3a3a3;
+  --color-ink-400: #737373;
+  --color-ink-500: #525252;
+  --color-ink-600: #404040;
+  --color-ink-700: #262626;
+  --color-ink-800: #1f1f1f;
+  --color-ink-900: #171717; /* Noir élégant ULB */
+  --color-ink-950: #0d0d0d;
+}
+
+@layer base {
+  html {
+    @apply bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}

@@ -1,0 +1,921 @@
+# ULB CORE V1 — CAHIER DES CHARGES TECHNIQUE
+
+**Projet :** ULB Business Suite  
+**Produit :** ULB Core  
+**Version :** 1.0  
+**Date :** 31 octobre 2026  
+**Organisation :** ULB Agence  
+**Type :** Plateforme SaaS multi-tenant modulaire  
+**Statut :** Spécification initiale de développement
+
+---
+
+## 1. PRÉSENTATION DU PROJET
+
+### 1.1. Contexte
+
+ULB Core constitue le socle technique de ULB Business Suite, un écosystème de logiciels professionnels développé par ULB Agence.
+
+Il doit permettre de gérer de manière centralisée :
+
+- Les utilisateurs.
+- Les entreprises clientes.
+- Les espaces de travail.
+- Les collaborateurs.
+- Les rôles et permissions.
+- Les abonnements.
+- Les logiciels activables.
+- Les intégrations externes.
+- Les notifications.
+- Les journaux d'activité.
+- Les paramètres de chaque organisation.
+
+ULB Core doit être suffisamment évolutif pour accueillir sept produits métier :
+
+1. AdsFX.
+2. SendFX.
+3. ScreenTimeFX.
+4. TeamBox.
+5. RelanceFX.
+6. BillFX.
+7. CountFX.
+
+### 1.2. Objectif principal
+
+Développer une plateforme centrale qui permette à plusieurs entreprises d'utiliser plusieurs logiciels depuis un compte unique, tout en conservant une isolation stricte de leurs données.
+
+### 1.3. Objectifs spécifiques
+
+- Centraliser l'authentification avec Clerk.
+- Permettre la création de plusieurs organisations.
+- Permettre à un utilisateur d'appartenir à plusieurs organisations.
+- Gérer les rôles et permissions par organisation.
+- Activer ou désactiver les logiciels selon les abonnements.
+- Gérer les offres et les limites d'utilisation.
+- Fournir une API REST commune aux applications.
+- Préparer l'intégration future des sept logiciels.
+- Assurer la sécurité et la traçabilité des opérations.
+- Fournir une interface web et mobile cohérente.
+
+## 2. PÉRIMÈTRE FONCTIONNEL
+
+### 2.1. Fonctionnalités incluses dans V1
+
+| Module | Fonctionnalités |
+|---|---|
+| Identity | Synchronisation des utilisateurs Clerk |
+| Organizations | Création et gestion des entreprises |
+| Workspaces | Gestion des espaces de travail |
+| Memberships | Invitations et gestion des collaborateurs |
+| RBAC | Rôles et permissions |
+| Module Registry | Catalogue des logiciels |
+| Entitlements | Droits d'accès et limites |
+| Subscriptions | Abonnements et renouvellements |
+| Billing | Facturation des abonnements ULB |
+| Notifications | Notifications internes et emails |
+| Integrations | Registre des connexions externes |
+| Audit | Historique des opérations |
+| Administration | Administration générale ULB |
+| Dashboard | Tableau de bord central |
+
+### 2.2. Fonctionnalités exclues de V1
+
+Les fonctionnalités métier avancées des sept logiciels ne font pas partie du périmètre initial.
+
+Par exemple :
+
+- Création de campagnes publicitaires.
+- Automatisation complète des publications.
+- Gestion avancée des conversations WhatsApp.
+- Pipeline commercial complet.
+- Création de factures commerciales pour les clients des entreprises.
+- Comptabilité générale.
+- Suivi avancé du temps de travail.
+
+Ces fonctionnalités seront développées dans leurs modules respectifs.
+
+## 3. ARCHITECTURE TECHNIQUE
+
+### 3.1. Architecture générale
+
+Architecture retenue : Modular Monolith.
+
+Un seul backend Django contient plusieurs applications indépendantes sur le plan fonctionnel.
+
+Chaque domaine possède ses propres modèles, services, serializers, permissions et routes.
+
+Les communications entre domaines passent par des interfaces de services internes et des événements métier.
+
+### 3.2. Technologies
+
+| Composant | Technologie |
+|---|---|
+| Frontend Web | React + TypeScript + Vite |
+| Frontend Mobile | React Native + Expo |
+| Monorepo | pnpm workspaces |
+| Backend | Python + Django |
+| API | Django REST Framework |
+| Authentification | Clerk |
+| Base de données | PostgreSQL |
+| Cache | Redis |
+| Tâches asynchrones | Celery |
+| Documentation API | drf-spectacular / OpenAPI |
+| Stockage | S3 compatible |
+| Tests backend | Pytest |
+| Tests frontend | Vitest |
+| Tests E2E | Playwright |
+| Conteneurisation | Docker |
+| CI/CD | GitHub Actions |
+| Monitoring | Prometheus + Grafana |
+| Suivi des erreurs | Sentry |
+
+FastAPI n'est pas requis pour cette première version.
+
+### 3.3. Architecture applicative
+
+Le frontend commun communique avec l'API Django.
+
+Clerk fournit les identités et les sessions.
+
+Django valide les tokens Clerk, synchronise les profils et contrôle les autorisations métier.
+
+PostgreSQL conserve les données applicatives.
+
+Redis et Celery prennent en charge les traitements asynchrones.
+
+Les services externes sont accessibles par des adaptateurs dédiés.
+
+## 4. AUTHENTIFICATION AVEC CLERK
+
+### 4.1. Responsabilités de Clerk
+
+Clerk prend en charge :
+
+- Inscription.
+- Connexion.
+- Déconnexion.
+- Connexion Google.
+- Vérification de l'adresse email.
+- Réinitialisation du mot de passe.
+- Gestion des sessions.
+- Authentification multifacteur.
+
+### 4.2. Responsabilités de Django
+
+Django prend en charge :
+
+- Synchronisation des utilisateurs.
+- Association entre l'identité Clerk et l'utilisateur interne.
+- Gestion des organisations.
+- Invitations.
+- Rôles.
+- Permissions.
+- Contrôle d'accès aux ressources.
+- Journalisation des actions.
+
+### 4.3. Identifiant externe
+
+Chaque utilisateur interne doit posséder un identifiant Clerk unique.
+
+Exemple :
+
+`clerk_user_id = user_2abc123xyz`
+
+Cette valeur doit être unique dans la base de données.
+
+L'email ne doit pas être utilisé comme identifiant principal de liaison, car il peut changer.
+
+### 4.4. Validation des tokens
+
+Le backend doit :
+
+1. Extraire le token Bearer de la requête.
+2. Vérifier sa signature cryptographique avec les clés publiques Clerk.
+3. Vérifier l'algorithme autorisé.
+4. Vérifier l'émetteur et l'audience lorsqu'ils sont configurés.
+5. Vérifier l'expiration.
+6. Vérifier les claims obligatoires.
+7. Identifier le sujet Clerk (`sub`).
+8. Récupérer l'utilisateur interne associé.
+9. Construire le contexte utilisateur pour la requête.
+
+Les clés publiques doivent être récupérées et mises en cache de manière sécurisée. Une rotation des clés doit être prise en charge.
+
+Ne jamais considérer qu'un token est valide uniquement parce qu'il est décodable.
+
+### 4.5. Synchronisation Clerk / Django
+
+Un webhook Clerk doit permettre de synchroniser les événements importants :
+
+- `user.created`
+- `user.updated`
+- `user.deleted`
+
+Les webhooks doivent être authentifiés avec la vérification de signature Clerk, dédupliqués et traités de façon idempotente.
+
+Une synchronisation de secours pourra être exécutée à la première connexion d'un utilisateur.
+
+## 5. MODÈLE DE DONNÉES
+
+### 5.1. Users
+
+Table : `users`
+
+Champs :
+
+- id : UUID, clé primaire.
+- clerk_user_id : VARCHAR, unique.
+- email : VARCHAR.
+- first_name : VARCHAR.
+- last_name : VARCHAR.
+- avatar_url : TEXT, nullable.
+- is_active : BOOLEAN.
+- created_at : TIMESTAMP.
+- updated_at : TIMESTAMP.
+
+### 5.2. Organizations
+
+Table : `organizations`
+
+Champs :
+
+- id : UUID.
+- name : VARCHAR.
+- slug : VARCHAR, unique.
+- legal_name : VARCHAR, nullable.
+- logo_url : TEXT, nullable.
+- email : VARCHAR.
+- phone : VARCHAR.
+- country_code : VARCHAR.
+- city : VARCHAR.
+- address : TEXT.
+- default_currency : VARCHAR(3).
+- timezone : VARCHAR.
+- sector : VARCHAR.
+- status : VARCHAR.
+- created_by : FK User.
+- created_at : TIMESTAMP.
+- updated_at : TIMESTAMP.
+
+### 5.3. Memberships
+
+Table : `memberships`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- user_id : FK User.
+- role_id : FK Role.
+- status : VARCHAR.
+- joined_at : TIMESTAMP.
+- created_at : TIMESTAMP.
+
+Contrainte :
+
+`UNIQUE(organization_id, user_id)`
+
+Un utilisateur ne peut avoir qu'une seule adhésion active par organisation.
+
+### 5.4. Roles
+
+Table : `roles`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK nullable.
+- name : VARCHAR.
+- slug : VARCHAR.
+- description : TEXT.
+- is_system : BOOLEAN.
+- created_at : TIMESTAMP.
+
+Les rôles système ne doivent pas être modifiables librement par les clients.
+
+### 5.5. Permissions
+
+Table : `permissions`
+
+Champs :
+
+- id : UUID.
+- codename : VARCHAR, unique.
+- name : VARCHAR.
+- module : VARCHAR.
+- description : TEXT.
+
+Exemples :
+
+- organization.view
+- organization.update
+- members.invite
+- members.remove
+- subscriptions.view
+- subscriptions.manage
+- modules.view
+- modules.activate
+- billing.view
+- billing.manage
+- audit.view
+
+### 5.6. RolePermissions
+
+Table : `role_permissions`
+
+Champs :
+
+- id : UUID.
+- role_id : FK Role.
+- permission_id : FK Permission.
+
+Contrainte :
+
+`UNIQUE(role_id, permission_id)`
+
+### 5.7. Invitations
+
+Table : `invitations`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- email : VARCHAR.
+- role_id : FK Role.
+- token_hash : VARCHAR.
+- status : VARCHAR.
+- expires_at : TIMESTAMP.
+- invited_by : FK User.
+- accepted_at : TIMESTAMP, nullable.
+- created_at : TIMESTAMP.
+
+Le token d'invitation brut ne doit jamais être stocké en base.
+
+### 5.8. Modules
+
+Table : `modules`
+
+Champs :
+
+- id : UUID.
+- code : VARCHAR, unique.
+- name : VARCHAR.
+- description : TEXT.
+- version : VARCHAR.
+- icon : VARCHAR.
+- status : VARCHAR.
+- is_public : BOOLEAN.
+- created_at : TIMESTAMP.
+- updated_at : TIMESTAMP.
+
+Exemples de codes :
+
+- adsfx
+- sendfx
+- screentimefx
+- teambox
+- relancefx
+- billfx
+- countfx
+
+### 5.9. Plans
+
+Table : `plans`
+
+Champs :
+
+- id : UUID.
+- name : VARCHAR.
+- code : VARCHAR, unique.
+- description : TEXT.
+- price : DECIMAL.
+- currency : VARCHAR(3).
+- billing_interval : VARCHAR.
+- is_active : BOOLEAN.
+- created_at : TIMESTAMP.
+
+### 5.10. PlanModules
+
+Table : `plan_modules`
+
+Champs :
+
+- id : UUID.
+- plan_id : FK Plan.
+- module_id : FK Module.
+- configuration : JSONB.
+- limits : JSONB.
+
+Exemples de limites :
+
+- Nombre d'utilisateurs.
+- Nombre de modules.
+- Nombre d'opérations mensuelles.
+- Capacité de stockage.
+
+### 5.11. Subscriptions
+
+Table : `subscriptions`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- plan_id : FK Plan.
+- status : VARCHAR.
+- starts_at : TIMESTAMP.
+- current_period_start : TIMESTAMP.
+- current_period_end : TIMESTAMP.
+- trial_ends_at : TIMESTAMP, nullable.
+- cancelled_at : TIMESTAMP, nullable.
+- external_reference : VARCHAR, nullable.
+- created_at : TIMESTAMP.
+- updated_at : TIMESTAMP.
+
+### 5.12. OrganizationModules
+
+Table : `organization_modules`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- module_id : FK Module.
+- status : VARCHAR.
+- activated_at : TIMESTAMP.
+- configuration : JSONB.
+- created_at : TIMESTAMP.
+- updated_at : TIMESTAMP.
+
+Contrainte :
+
+`UNIQUE(organization_id, module_id)`
+
+### 5.13. Subscription Invoices
+
+Table : `subscription_invoices`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- subscription_id : FK Subscription.
+- invoice_number : VARCHAR, unique.
+- subtotal : DECIMAL.
+- tax_amount : DECIMAL.
+- total : DECIMAL.
+- currency : VARCHAR(3).
+- status : VARCHAR.
+- due_date : DATE.
+- issued_at : TIMESTAMP.
+
+Ces factures concernent les abonnements ULB, et non les factures commerciales de BillFX.
+
+### 5.14. Payments
+
+Table : `payments`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- subscription_invoice_id : FK SubscriptionInvoice.
+- provider : VARCHAR.
+- provider_reference : VARCHAR.
+- amount : DECIMAL.
+- currency : VARCHAR(3).
+- status : VARCHAR.
+- paid_at : TIMESTAMP, nullable.
+- created_at : TIMESTAMP.
+
+Les paiements doivent être idempotents et vérifiés côté serveur.
+
+### 5.15. Notifications
+
+Table : `notifications`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK nullable.
+- user_id : FK User.
+- title : VARCHAR.
+- message : TEXT.
+- type : VARCHAR.
+- is_read : BOOLEAN.
+- created_at : TIMESTAMP.
+
+### 5.16. Integrations
+
+Table : `integrations`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK Organization.
+- provider : VARCHAR.
+- status : VARCHAR.
+- external_account_id : VARCHAR, nullable.
+- configuration : JSONB.
+- connected_at : TIMESTAMP, nullable.
+- created_at : TIMESTAMP.
+
+Les secrets OAuth et les tokens d'accès ne doivent pas être enregistrés en clair dans cette table. Ils doivent être chiffrés ou conservés dans un gestionnaire de secrets approprié.
+
+### 5.17. AuditLogs
+
+Table : `audit_logs`
+
+Champs :
+
+- id : UUID.
+- organization_id : FK nullable.
+- actor_id : FK User, nullable.
+- action : VARCHAR.
+- resource_type : VARCHAR.
+- resource_id : VARCHAR.
+- ip_address : INET, nullable.
+- metadata : JSONB.
+- created_at : TIMESTAMP.
+
+Les logs doivent être append-only pour les utilisateurs ordinaires.
+
+## 6. API REST
+
+Préfixe global :
+
+`/api/v1/`
+
+Toutes les routes privées nécessitent une authentification.
+
+### 6.1. Identity
+
+- GET `/api/v1/me/`
+- PATCH `/api/v1/me/`
+- GET `/api/v1/me/organizations/`
+
+### 6.2. Organizations
+
+- GET `/api/v1/organizations/`
+- POST `/api/v1/organizations/`
+- GET `/api/v1/organizations/{organization_id}/`
+- PATCH `/api/v1/organizations/{organization_id}/`
+- DELETE `/api/v1/organizations/{organization_id}/`
+
+La suppression doit être une désactivation ou un processus de suppression contrôlé, avec vérification des obligations de conservation.
+
+### 6.3. Memberships
+
+- GET `/api/v1/organizations/{organization_id}/members/`
+- POST `/api/v1/organizations/{organization_id}/members/invite/`
+- PATCH `/api/v1/organizations/{organization_id}/members/{member_id}/`
+- DELETE `/api/v1/organizations/{organization_id}/members/{member_id}/`
+
+### 6.4. Invitations
+
+- GET `/api/v1/invitations/{token}/`
+- POST `/api/v1/invitations/{token}/accept/`
+- POST `/api/v1/invitations/{invitation_id}/resend/`
+- POST `/api/v1/invitations/{invitation_id}/revoke/`
+
+### 6.5. Roles and Permissions
+
+- GET `/api/v1/organizations/{organization_id}/roles/`
+- POST `/api/v1/organizations/{organization_id}/roles/`
+- PATCH `/api/v1/organizations/{organization_id}/roles/{role_id}/`
+- GET `/api/v1/permissions/`
+
+### 6.6. Module Registry
+
+- GET `/api/v1/modules/`
+- GET `/api/v1/modules/{module_code}/`
+- GET `/api/v1/organizations/{organization_id}/modules/`
+- POST `/api/v1/organizations/{organization_id}/modules/{module_code}/activate/`
+- POST `/api/v1/organizations/{organization_id}/modules/{module_code}/deactivate/`
+
+### 6.7. Subscriptions
+
+- GET `/api/v1/organizations/{organization_id}/subscription/`
+- GET `/api/v1/plans/`
+- GET `/api/v1/plans/{plan_code}/`
+- POST `/api/v1/organizations/{organization_id}/subscription/checkout/`
+- POST `/api/v1/organizations/{organization_id}/subscription/cancel/`
+- GET `/api/v1/organizations/{organization_id}/subscription/invoices/`
+
+### 6.8. Notifications
+
+- GET `/api/v1/notifications/`
+- PATCH `/api/v1/notifications/{notification_id}/read/`
+- POST `/api/v1/notifications/read-all/`
+
+### 6.9. Audit
+
+- GET `/api/v1/organizations/{organization_id}/audit-logs/`
+
+### 6.10. Webhooks
+
+- POST `/api/v1/webhooks/clerk/`
+- POST `/api/v1/webhooks/payments/{provider}/`
+
+Les webhooks doivent être authentifiés, idempotents et protégés contre les rejeux.
+
+### 6.11. Conventions API
+
+- Réponses JSON.
+- UUID pour les identifiants internes.
+- Pagination.
+- Filtres et recherche.
+- Validation stricte des entrées.
+- Codes HTTP cohérents.
+- Versionnement des endpoints.
+- Documentation OpenAPI.
+- Format d'erreur uniforme.
+
+## 7. SÉCURITÉ
+
+### 7.1. Authentification
+
+- Validation cryptographique des tokens Clerk.
+- Gestion de l'expiration.
+- Vérification de l'identité.
+- Protection des webhooks.
+- Aucun secret dans le frontend.
+
+### 7.2. Multi-tenancy
+
+Toute ressource appartenant à une organisation doit être filtrée par son organisation.
+
+Un identifiant fourni par le frontend ne suffit jamais à autoriser l'accès.
+
+Le backend doit vérifier l'adhésion et les permissions à chaque opération.
+
+### 7.3. PostgreSQL
+
+- Contraintes de clés étrangères.
+- Index sur les colonnes de recherche.
+- Transactions atomiques.
+- Protection des données.
+- Row-Level Security comme défense supplémentaire.
+- Sauvegardes automatiques.
+- Tests de restauration.
+
+### 7.4. Protection applicative
+
+- HTTPS.
+- CORS restrictif.
+- Protection CSRF lorsque les cookies sont utilisés.
+- Rate limiting.
+- Validation des fichiers.
+- Protection contre les injections SQL.
+- Protection contre les accès non autorisés.
+- Journalisation des événements sensibles.
+
+### 7.5. Gestion des secrets
+
+Utiliser des variables d'environnement en développement et un gestionnaire de secrets en production.
+
+Exemples :
+
+- DATABASE_URL
+- CLERK_SECRET_KEY
+- CLERK_JWKS_URL
+- REDIS_URL
+- STORAGE_ACCESS_KEY
+- STORAGE_SECRET_KEY
+- EMAIL_API_KEY
+
+Ne jamais versionner un fichier `.env` contenant des secrets.
+
+## 8. FRONTEND
+
+### 8.1. Dashboard principal
+
+Le tableau de bord doit afficher :
+
+- Nom de l'entreprise active.
+- Logiciels activés.
+- Logiciels disponibles.
+- Activités récentes.
+- Notifications.
+- Abonnement.
+- Utilisateurs.
+- Raccourcis vers les modules.
+
+### 8.2. Pages
+
+- `/`
+- `/dashboard`
+- `/organizations`
+- `/organizations/new`
+- `/settings`
+- `/team`
+- `/applications`
+- `/applications/:module`
+- `/billing`
+- `/notifications`
+- `/integrations`
+
+### 8.3. Design system
+
+Créer des composants partagés :
+
+- Button.
+- Input.
+- Modal.
+- Dialog.
+- DataTable.
+- Sidebar.
+- Navbar.
+- Dropdown.
+- Badge.
+- Card.
+- Chart.
+- EmptyState.
+- LoadingState.
+- ErrorState.
+
+Identité visuelle :
+
+- Orange : #FFA500.
+- Noir : #171717.
+- Blanc : #FFFFFF.
+- Gris : #F5F5F5.
+- Typographie : Inter.
+
+Prévoir un thème clair et un thème sombre.
+
+## 9. INFRASTRUCTURE ET DÉPLOIEMENT
+
+### 9.1. Environnements
+
+- Development.
+- Staging.
+- Production.
+
+### 9.2. Docker
+
+Services prévus :
+
+- frontend-web.
+- backend.
+- postgres.
+- redis.
+- celery-worker.
+- celery-beat.
+- reverse-proxy.
+
+Le frontend mobile est compilé et distribué séparément.
+
+### 9.3. CI/CD
+
+Pipeline GitHub Actions :
+
+1. Checkout.
+2. Installation des dépendances.
+3. Lint.
+4. Tests.
+5. Vérification des migrations.
+6. Build frontend.
+7. Build image Docker.
+8. Déploiement staging.
+9. Validation.
+10. Déploiement production avec approbation et procédure de rollback.
+
+### 9.4. Monitoring
+
+Surveiller :
+
+- Disponibilité API.
+- Temps de réponse.
+- Erreurs HTTP.
+- Échecs de tâches Celery.
+- Connexions PostgreSQL.
+- Utilisation Redis.
+- Consommation CPU et RAM.
+- Erreurs applicatives.
+
+## 10. PLAN D'IMPLÉMENTATION
+
+### Sprint 1 — Initialisation
+
+- Créer le monorepo.
+- Initialiser Django.
+- Initialiser React.
+- Initialiser Expo.
+- Configurer PostgreSQL.
+- Configurer Docker.
+- Configurer GitHub Actions.
+
+### Sprint 2 — Identity
+
+- Installer Clerk.
+- Configurer les environnements Clerk.
+- Configurer la validation JWT.
+- Créer le modèle User.
+- Créer le webhook Clerk.
+- Tester l'inscription et la connexion.
+
+### Sprint 3 — Organizations
+
+- Créer Organization.
+- Créer Membership.
+- Créer Workspace.
+- Créer les endpoints.
+- Tester plusieurs organisations par utilisateur.
+
+### Sprint 4 — RBAC
+
+- Créer les rôles.
+- Créer les permissions.
+- Définir les politiques d'accès.
+- Tester les accès autorisés et interdits.
+
+### Sprint 5 — Module Registry
+
+- Créer Module.
+- Créer PlanModule.
+- Créer OrganizationModule.
+- Développer activation et désactivation.
+- Définir les quotas.
+
+### Sprint 6 — Subscriptions
+
+- Créer Plan.
+- Créer Subscription.
+- Créer SubscriptionInvoice.
+- Créer Payment.
+- Développer les webhooks de paiement.
+
+### Sprint 7 — Notifications et Audit
+
+- Notifications internes.
+- Emails transactionnels.
+- Audit logs.
+- Traitements Celery.
+
+### Sprint 8 — Dashboard
+
+- Dashboard web.
+- Gestion des entreprises.
+- Gestion des collaborateurs.
+- Catalogue des logiciels.
+- Gestion des abonnements.
+
+### Sprint 9 — Sécurité et tests
+
+- Tests multi-tenant.
+- Tests de permissions.
+- Tests d'API.
+- Tests de charge ciblés.
+- Tests de restauration.
+- Audit de configuration.
+
+### Sprint 10 — Production
+
+- Déploiement.
+- Configuration DNS et HTTPS.
+- Monitoring.
+- Sauvegardes.
+- Documentation.
+- Lancement public.
+
+## 11. CRITÈRES D'ACCEPTATION
+
+ULB Core V1 est considéré comme prêt lorsque :
+
+1. Un utilisateur peut s'inscrire et se connecter avec Clerk.
+2. Son identité est synchronisée avec Django.
+3. Il peut créer plusieurs organisations.
+4. Il peut inviter des collaborateurs.
+5. Les rôles et permissions fonctionnent.
+6. Les données sont isolées entre organisations.
+7. Les modules peuvent être activés et désactivés.
+8. Les abonnements sont correctement associés aux organisations.
+9. Les paiements sont vérifiés côté serveur.
+10. Les événements importants sont journalisés.
+11. L'API est documentée.
+12. Les tests critiques passent.
+13. Les sauvegardes et restaurations sont vérifiées.
+14. La plateforme est accessible en production.
+15. Les procédures de support et d'incident sont documentées.
+
+## 12. LIVRABLES ATTENDUS
+
+- Code source complet.
+- Monorepo configuré.
+- Backend Django documenté.
+- Frontend React fonctionnel.
+- Application Expo initialisée.
+- Base PostgreSQL et migrations.
+- Documentation OpenAPI.
+- Documentation d'installation.
+- Documentation d'architecture.
+- Docker Compose.
+- Pipeline CI/CD.
+- Tests automatisés.
+- Documentation de sécurité.
+- Guide de déploiement.
+- Guide d'administration.
+
+**FIN DU CAHIER DES CHARGES — ULB CORE V1**

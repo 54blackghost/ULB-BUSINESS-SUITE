@@ -1,0 +1,27 @@
+# Secrets — ne JAMAIS versionner
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.sqlite3
+apps/backend/staticfiles/
+
+# Node
+node_modules/
+dist/
+*.log
+
+# Éditeurs / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

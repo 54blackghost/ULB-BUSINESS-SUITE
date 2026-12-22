@@ -1,0 +1,14 @@
+{
+  "name": "ulb-business-suite",
+  "private": true,
+  "description": "ULB Business Suite — monorepo (frontend web React + backend Django).",
+  "scripts": {
+    "dev:web": "pnpm --filter @ulb/web dev",
+    "build:web": "pnpm --filter @ulb/web build",
+    "test:web": "pnpm --filter @ulb/web test",
+    "lint:web": "pnpm --filter @ulb/web lint"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
